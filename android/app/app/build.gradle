@@ -21,7 +21,13 @@ android {
 chaquopy {
     defaultConfig {
         version "3.12"
+        buildPython "C:/Users/mahii/AppData/Local/Python/pythoncore-3.12-64/python.exe"
         pyc { src false }
+        // LinkBridge on Android: Chaquopy ships Android builds of these (watchdog/aioquic are optional)
+        pip {
+            install "cryptography"
+            install "psutil"
+        }
         extractPackages "certifi"
     }
 }

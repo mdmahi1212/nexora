@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { E2E_PREFIX, decryptFrom } from "@/lib/e2e";
 import { AlertCircle, Check, CheckCheck, Clock, CloudUpload, SmilePlus } from "lucide-react";
 import { cx } from "@/components/ui";
 import { timeShort } from "@/lib/format";
@@ -34,6 +35,7 @@ export function MessageBubble({
   canReact,
   me,
   onReact,
+  peerId,
 }: {
   m: Message & { reactions?: Reaction[] };
   mine: boolean;
@@ -43,8 +45,23 @@ export function MessageBubble({
   canReact: boolean;
   me: string | null;
   onReact: (emoji: string) => void;
+  peerId?: string;
 }) {
   const [picker, setPicker] = useState(false);
+  const [text, setText] = useState(m.content);
+  const encrypted = m.content.startsWith(E2E_PREFIX);
+  useEffect(() => {
+    if (!encrypted || !peerId) return setText(m.content);
+    let alive = true;
+    void decryptFrom(peerId, m.content).then((t) => alive && setText(t));
+    return () => void (alive = false);
+  }, [m.content, peerId, encrypted]);
+  if (m.content_type === "STICKER")
+    return (
+      <div className={mine ? "ml-auto w-fit" : "w-fit"}>
+        <div className="animate-[pop_0.5s_cubic-bezier(.2,1.4,.4,1)_both] select-none text-7xl drop-shadow-md" aria-label={`Sticker ${m.content}`}>{text}{encrypted && <span title="End-to-end encrypted" className="ml-1 align-middle text-[10px] opacity-70">🔒</span>}</div>
+      </div>
+    );
   const failed = m.delivery_status === "FAILED";
   const queued = m.delivery_status === "PENDING";
   const grouped = Object.entries(

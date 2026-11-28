@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { Paperclip, SendHorizontal, X } from "lucide-react";
+import { Paperclip, SendHorizontal, X, Smile } from "lucide-react";
 import { cancelTransfer, sendFile, useTransfers } from "@/network/fileTransfer";
 import { formatSize } from "./FileAttachment";
 import { Button } from "@/components/ui";
 import { notifyTyping, sendText } from "@/network/chatService";
+
+import { EmojiPicker } from "@/components/EmojiPicker";
 
 export function Composer({ conversationId, disabled }: { conversationId: string; disabled?: boolean }) {
   // Never disabled for connectivity: with no route the message goes to the outbox.
@@ -23,6 +25,7 @@ export function Composer({ conversationId, disabled }: { conversationId: string;
     el.style.height = Math.min(el.scrollHeight, 160) + "px";
   }, [text]);
 
+  const [picker, setPicker] = useState(false);
   function submit() {
     const t = text.trim();
     if (!t || disabled) return;
@@ -53,6 +56,18 @@ export function Composer({ conversationId, disabled }: { conversationId: string;
           e.target.value = "";
         }}
       />
+      <div className="relative">
+        <Button size="icon" variant="ghost" aria-label="Emoji and stickers" onClick={() => setPicker((p) => !p)} className="rounded-full">
+          <Smile className="h-5 w-5" />
+        </Button>
+        {picker && (
+          <EmojiPicker
+            className="absolute bottom-12 left-0 z-30"
+            onEmoji={(e) => setText((t) => t + e)}
+            onSticker={(s) => (setPicker(false), void sendText(conversationId, s, { content_type: "STICKER" }))}
+          />
+        )}
+      </div>
       <Button size="icon" variant="ghost" aria-label="Attach file" onClick={() => fileRef.current?.click()} className="rounded-full">
         <Paperclip className="h-5 w-5" />
       </Button>

@@ -441,6 +441,13 @@ export async function sendText(cid: string, text: string, extra: Partial<Out> = 
   const conv = chat().conversations[cid];
   const me = myId();
   if (!conv || !me) return;
+  // end-to-end encryption for direct chats (text only); falls back to plaintext if the partner has no key yet
+  if (conv.kind === "DIRECT" && (extra.content_type ?? "TEXT") === "TEXT") {
+    const other = conv.members.find((m) => (typeof m === "string" ? m : m.id) !== me);
+    const oid = typeof other === "string" ? other : other?.id;
+    const enc = oid ? await import("@/lib/e2e").then((m) => m.encryptFor(oid, text)).catch(() => null) : null;
+    if (enc) text = enc;
+  }
   const out: Out = { id: uuidv4(), conversation_id: cid, content: text, content_type: "TEXT", client_timestamp: Date.now(), ...extra };
   const optimistic: Message = {
     ...out,

@@ -26,6 +26,7 @@ export { LbSignalRoom } from "./linkbridge/LbSignalRoom";
 export { LbRelaySession } from "./linkbridge/LbRelaySession";
 import linkbridge from "./linkbridge/routes";
 import { nearby } from "./routes/social/nearby";
+import { live as liveRoutes, e2e } from "./routes/social/live";
 
 const app = new Hono<AppEnv>();
 
@@ -123,6 +124,8 @@ app.route("/api/marketplace", market);
 app.route("/api/polls", polls);
 app.route("/api/collections", collections);
 app.route("/api/nearby", nearby);
+app.route("/api/live", liveRoutes);
+app.route("/api/e2e", e2e);
 app.route("/api", graph);
 app.route("/api", interactions);
 

@@ -74,6 +74,7 @@ let localToken: string | null = null;
 export const setLocalToken = (t: string | null) => {
   localToken = t;
 };
+export const getLocalToken = () => localToken;
 
 const url = (p: string) => {
   if (!base) throw new Error("gateway not available");

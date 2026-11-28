@@ -7,6 +7,10 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.webkit.GeolocationPermissions;
+import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -68,9 +72,35 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         web.setWebViewClient(new WebViewClient());
-        web.setWebChromeClient(new WebChromeClient());
+        s.setGeolocationEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        web.setWebChromeClient(new WebChromeClient() {
+            // calls / walkie-talkie / video: ask Android for mic+camera, then grant the page
+            @Override
+            public void onPermissionRequest(final PermissionRequest request) {
+                pending = request;
+                requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA}, 1);
+            }
+            @Override
+            public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
+                requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, 2);
+                callback.invoke(origin, true, false);
+            }
+        });
         web.loadUrl("http://127.0.0.1:8765/");
         setContentView(web);
+    }
+
+    private PermissionRequest pending;
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        super.onRequestPermissionsResult(code, perms, results);
+        if (code == 1 && pending != null) {
+            boolean ok = results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED;
+            if (ok) pending.grant(pending.getResources()); else pending.deny();
+            pending = null;
+        }
     }
 
     @Override

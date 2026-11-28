@@ -21,7 +21,28 @@ from ..store import now_ms
 from ..transfers.folder_manifest import safe_rel_path, sha256_file, unique_path
 from .conflicts import conflict_name, keep_version, versions
 from .index import dominates, entries, merge, rescan
-from .watcher import FolderWatcher
+try:
+    from .watcher import FolderWatcher
+except ImportError:  # Android: no watchdog → poll every few seconds instead
+    class FolderWatcher:  # type: ignore[no-redef]
+        def __init__(self, debounce: float = 2.0):
+            self.tasks: dict[str, asyncio.Task] = {}
+
+        def watch(self, folder_id, root, on_change):
+            async def poll():
+                while True:
+                    await asyncio.sleep(5)
+                    await on_change(folder_id)
+            self.tasks[folder_id] = asyncio.ensure_future(poll())
+
+        def unwatch(self, folder_id):
+            t = self.tasks.pop(folder_id, None)
+            if t:
+                t.cancel()
+
+        def stop(self):
+            for t in self.tasks.values():
+                t.cancel()
 
 log = logging.getLogger("nexora.linkbridge.sync")
 PUSH_CHUNK = 256 * 1024

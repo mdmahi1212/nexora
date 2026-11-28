@@ -48,3 +48,30 @@ Each phase ships to the **website, Windows app and Android app** together. Featu
 - Browsers can't open TCP/UDP sockets, so People Near Me (LAN), games, walkie-talkie and LinkBridge on the website show "Get the app".
 - Android may pause the app in the background, so nearby features work best with the app open; a foreground service comes later.
 - Phones can't be tested here on real hardware; every phase is tested on PC (same-host) and in the Android build.
+
+
+## Status (2026-11-29)
+**Done:**
+- **Live channel:** instant, unstored events, carried over the LAN (mesh TCP `FrameType.LIVE`) or through the cloud relay (`/api/live/send` → inbox WebSocket).
+- **Calls:** voice and video over WebRTC. On the LAN, signalling stays inside the network and media flows directly between the devices (no internet). Online it uses STUN and shows the path (direct or relayed).
+- **Games:** Tic-Tac-Toe and Connect Four, over LAN TCP or the cloud.
+- **Waves** 👋.
+- **Walkie-talkie** over **UDP**: 8 kHz µ-law, 64 ms frames with sequence numbers; the receiver counts lost frames.
+- **People Near Me:** a LAN radar plus cloud "around me"; each person has Call, Video, Games, Wave and Chat.
+- **Chat:** emoji picker, sticker pack (big animated stickers), and 🔒 end-to-end encrypted DMs (ECDH P-256 → AES-256-GCM; keys stay on the device).
+- **Friends map:** Leaflet/OpenStreetMap. Friends share their area through the cloud; people nearby share live GPS over the LAN.
+- **Android:** LinkBridge enabled (Chaquopy `cryptography` + `psutil`; folder sync polls, no QUIC); mic, camera and location permissions for calls, walkie-talkie and the map.
+
+**More ideas** (next, roughly by value):
+1. **LAN file drop:** drag a file onto someone on the radar; it transfers at Wi-Fi speed (the TCP file transfer is already there).
+2. **Classroom/event rooms:** one room for everyone on this Wi-Fi, with a host, live polls/quiz (Kahoot-style, UDP buzzers) and an announcement board.
+3. **Shared whiteboard:** draw together in real time; strokes over UDP, snapshots over TCP.
+4. **LAN screen share and "present to the room"** (WebRTC + the live channel).
+5. **Group calls** (mesh WebRTC for up to 4 people) and **group walkie-talkie channels**.
+6. **Offline emergency mode:** an SOS broadcast to everyone nearby with your GPS, and a check-in "I'm safe" board for disasters and blackouts.
+7. **Nearby marketplace/lost & found** for the people around you.
+8. **Music party:** listen to the same song in sync (play position sent over UDP).
+9. **More games:** a real-time Pong/air-hockey over UDP showing live ping/loss, quiz battles, chess.
+10. **Disappearing messages, message edit/delete/forward, voice notes, polls in chat.**
+11. **E2E for groups** (sender keys) and safety-number verification screens.
+12. **A background service on Android** so nearby messages and calls arrive with the app closed.

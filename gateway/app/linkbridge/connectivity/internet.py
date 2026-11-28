@@ -17,7 +17,6 @@ from ..relay.base import link_over
 from .candidates import gather
 from .holepunch import punch
 from .nat import classify as nat_classify
-from .quic_transport import quic_client, quic_server
 from .signaling import SignalChannel, pair_of
 
 log = logging.getLogger("nexora.linkbridge.internet")
@@ -105,6 +104,13 @@ class InternetConnector:
             punch_t = asyncio.ensure_future(punch(sock, self.lb.identity, did, peer_pub, theirs.get("cands", []), session, drop_probes=cfg.drop_probes))
             tcp_t = asyncio.ensure_future(self._tcp_direct(theirs, rep))
             won = await punch_t
+            try:
+                from .quic_transport import quic_client, quic_server
+            except ImportError:  # Android build: aioquic isn't available → direct TCP / relay only
+                quic_client = quic_server = None
+                if won:
+                    rep.step("quic", False, "QUIC not available on this device")
+                    won = None
             if won:
                 rep.step("udp_hole_punch", True, f"PROBE_ACK from {won[0]}:{won[1]}")
                 try:

@@ -266,3 +266,43 @@ async def test_nearby_lists_people_on_linked_devices(gws):
     assert await until(lambda: bob in a.mesh.links[b.gid].users if b.gid in a.mesh.links else False)
     await a.mesh.ping_all()
     assert await until(lambda: a.mesh.links[b.gid].rtt_ms is not None)
+
+
+async def test_live_channel_and_udp_voice_between_devices(gws):
+    """Live channel: a control message crosses the mesh TCP link; voice frames cross UDP with seq/loss stats."""
+    from app.live import LiveHub
+
+    a, b = await gws("A", peer=True), await gws("B", peer=True)
+    hubs = []
+    for g in (a, b):
+        h = LiveHub(g.mesh, 0)
+        await h.start()
+        g.mesh.live, g.mesh.live_udp = h, h.udp_port
+        hubs.append(h)
+    ha, hb = hubs
+    alice, _ = await a.user("Alice")
+    bob, _ = await b.user("Bob")
+    await a.mesh.dial("127.0.0.1", b.broker.port)
+    assert await until(lambda: b.gid in a.mesh.links and bob in a.mesh.links[b.gid].users)
+
+    class FakeWS:
+        def __init__(self):
+            self.text, self.bin = [], []
+
+        async def send_text(self, t):
+            self.text.append(json.loads(t))
+
+        async def send_bytes(self, b):
+            self.bin.append(b)
+
+    wb = FakeWS()
+    hb.attach(bob, wb)
+    n = await ha.send({"id": alice, "display_name": "Alice"}, bob, "call.offer", {"sdp": "x"})
+    assert n == 1 and await until(lambda: wb.text and wb.text[0]["kind"] == "call.offer")
+    import struct as _s
+    for seq in (1, 2, 5):  # 3 and 4 "lost"
+        await ha.voice_from_browser(alice, "*", _s.pack(">I", seq) + b"\x7f" * 160)
+    assert await until(lambda: len(wb.bin) == 3)
+    assert hb.stats[alice]["received"] == 3 and hb.stats[alice]["lost"] == 2
+    for h in hubs:
+        h.stop()

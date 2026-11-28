@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Activity, Bell, Cable, Download, Radar, Bookmark, CalendarDays, Film, ShoppingBag, ChevronsLeft, ChevronsRight, Compass, Home, Menu, MessageCircle, Plus, Search, Settings, User, Users, X } from "lucide-react";
+import { Activity, Bell, Cable, Download, Map as MapIcon, Radar, Bookmark, CalendarDays, Film, ShoppingBag, ChevronsLeft, ChevronsRight, Compass, Home, Menu, MessageCircle, Plus, Search, Settings, User, Users, X } from "lucide-react";
 import { Spinner, cx } from "@/components/ui";
 import { APP_NAME } from "@/lib/config";
 import { cloudEnabled } from "@/lib/cloudApi";
@@ -10,6 +10,7 @@ import { startSocialLive, stopSocialLive, useSocialLive } from "@/services/socia
 import { useChat } from "@/stores/chat";
 import { myId, useSession } from "@/stores/session";
 import { Toaster } from "@/features/social/common/toast";
+import { LiveCenter } from "@/features/live/LiveCenter";
 const RightRail = lazy(() => import("@/features/social/common/RightRail"));
 
 /** Network route pill — same NetworkManager state as the chat badge, visible on every screen. */
@@ -90,6 +91,7 @@ function useNav(): NavItem[] {
     { to: "/", label: "Home", icon: Home, social: true },
     { to: "/messages", label: "Messages", icon: MessageCircle, badge: unreadChats },
     { to: "/nearby", label: "People Near Me", icon: Radar },
+    { to: "/map", label: "Friends map", icon: MapIcon },
     { to: "/discover", label: "Discover", icon: Compass, social: true },
     { to: "/search", label: "Search", icon: Search, social: true },
     { to: "/communities", label: "Communities", icon: Users, social: true },
@@ -266,6 +268,7 @@ export function MainLayout() {
           <Outlet />
         </main>
         <BottomBar />
+        <LiveCenter />
       </div>
       {drawer && <Drawer onClose={() => setDrawer(false)} />}
       <Toaster />

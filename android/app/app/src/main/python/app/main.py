@@ -101,6 +101,16 @@ async def lifespan(app: FastAPI):
     )
     mesh = MeshManager(db, events, broker, gid, settings.gateway_name, settings.effective_mesh_key or None, settings.mesh_peers.split(",") if settings.mesh_peers else [], peer_mode=settings.peer_mode)
     broker.mesh = mesh
+    from .live import LiveHub
+
+    live = LiveHub(mesh, settings.live_udp_port)
+    try:
+        await live.start()
+        mesh.live_udp = live.udp_port
+    except OSError as e:
+        log.error("live voice UDP port unavailable: %s", e)
+    mesh.live = live
+    app.state.live = live
     discovery.on_peer = mesh.on_peer
     discovery.on_peer_gone = mesh.on_peer_gone
     try:
@@ -148,6 +158,7 @@ async def lifespan(app: FastAPI):
         if app.state.linkbridge:
             await app.state.linkbridge.stop()
         await mesh.stop()
+        live.stop()
         await discovery.stop()
         await broker.stop()
         await db.close()
@@ -452,6 +463,63 @@ if LINKBRIDGE_ENABLED:
 
 
 # ---------- WebSocket → TCP adapter ----------
+class LiveIn(BaseModel):
+    to: str = Field(min_length=1, max_length=64)
+    kind: str = Field(min_length=1, max_length=40)
+    data: dict | list | str | int | float | bool | None = None
+
+
+@app.post("/api/local/live")
+async def live_send(body: LiveIn, user: LocalUser, request: Request):
+    """Live channel (not stored): call signalling, game moves, waves, location pings — to one person or '*' (everyone nearby)."""
+    if len(json.dumps(body.data)) > 60_000:
+        raise HTTPException(413, "payload too large")
+    n = await request.app.state.live.send(user, body.to, body.kind, body.data)
+    return {"delivered_to": n}
+
+
+@app.get("/api/local/live/stats")
+async def live_stats(user: LocalUser, request: Request):
+    lv = request.app.state.live
+    return {"udp_port": lv.udp_port, "sent_frames": lv.sent_frames, "voice_from": lv.stats}
+
+
+@app.websocket("/ws/live")
+async def ws_live(ws: WebSocket):
+    """Browser side of the live channel: JSON events in/out, binary = walkie-talkie voice frames."""
+    user = await ws.app.state.db.session_user(ws.query_params.get("token", ""))
+    if not user:
+        await ws.close(code=4401)
+        return
+    await ws.accept()
+    live = ws.app.state.live
+    live.attach(user["id"], ws)
+    try:
+        while True:
+            m = await ws.receive()
+            if m.get("type") == "websocket.disconnect":
+                break
+            if m.get("bytes"):
+                b = m["bytes"]
+                to = "*"
+                if b[:1] == b"@" and len(b) > 37:  # "@" + 36-char user id = voice to one person
+                    to, b = b[1:37].decode(), b[37:]
+                await live.voice_from_browser(user["id"], to, b)
+            elif m.get("text"):
+                try:
+                    j = json.loads(m["text"])
+                except ValueError:
+                    continue
+                if j.get("type") == "ping":
+                    await ws.send_text('{"type":"pong"}')
+                elif j.get("to") and j.get("kind"):
+                    await live.send(user, str(j["to"])[:64], str(j["kind"])[:40], j.get("data"))
+    except Exception:  # noqa: BLE001
+        pass
+    finally:
+        live.detach(user["id"], ws)
+
+
 @app.websocket("/ws/local")
 async def ws_local(ws: WebSocket):
     s = ws.app.state

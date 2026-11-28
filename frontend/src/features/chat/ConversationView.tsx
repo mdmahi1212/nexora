@@ -1,6 +1,8 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Info, MessageCircle } from "lucide-react";
+import { ArrowLeft, Gamepad2, Info, MessageCircle, Phone, Video } from "lucide-react";
+import { startCall } from "@/features/live/calls";
+import { inviteGame } from "@/features/live/games";
 import { Avatar, Button, EmptyState, ErrorState, Spinner } from "@/components/ui";
 import { conversationTitle, otherMember, useChat } from "@/stores/chat";
 import { myId } from "@/stores/session";
@@ -86,6 +88,13 @@ export function ConversationView({ onToggleDetails }: { onToggleDetails: () => v
                   : "offline"}
           </div>
         </div>
+        {other && (
+          <>
+            <Button size="icon" variant="ghost" aria-label="Voice call" onClick={() => void startCall({ id: other.id, display_name: title }, false, conv.onLocal && !conv.onCloud ? "lan" : "auto")}><Phone className="h-5 w-5" /></Button>
+            <Button size="icon" variant="ghost" aria-label="Video call" onClick={() => void startCall({ id: other.id, display_name: title }, true, conv.onLocal && !conv.onCloud ? "lan" : "auto")}><Video className="h-5 w-5" /></Button>
+            <Button size="icon" variant="ghost" aria-label="Play a game" onClick={() => void inviteGame({ id: other.id, display_name: title }, "ttt", conv.onLocal && !conv.onCloud ? "lan" : "auto")}><Gamepad2 className="h-5 w-5" /></Button>
+          </>
+        )}
         <RouteBadge conversation={conv} />
         <span className="hidden lg:block">
           <Button size="icon" variant="ghost" aria-label="Conversation details" onClick={onToggleDetails}>
@@ -126,6 +135,7 @@ export function ConversationView({ onToggleDetails }: { onToggleDetails: () => v
                   </div>
                 )}
                 <MessageBubble
+                  peerId={other?.id}
                   m={m}
                   mine={m.sender_id === me}
                   senderName={nameOf(m.sender_id)}

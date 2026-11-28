@@ -53,6 +53,7 @@ class OutgoingMessage(BaseModel):
 
 class FrameType(str, Enum):
     HELLO = "HELLO"
+    LIVE = "LIVE"  # gateway↔gateway live channel (calls signalling, games, waves) — never stored
     AUTH = "AUTH"
     CHAT_SEND = "CHAT_SEND"
     CHAT_DELIVER = "CHAT_DELIVER"

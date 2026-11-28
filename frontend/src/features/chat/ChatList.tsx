@@ -104,7 +104,7 @@ export function ChatList() {
                     {last && <span className="ml-auto shrink-0 text-xs text-muted">{listTime(last.created_at || last.client_timestamp)}</span>}
                   </div>
                   <div className="truncate text-sm text-muted">
-                    {last ? `${last.sender_id === me ? "You: " : ""}${last.content}` : c.kind === "GROUP" ? `${c.members.length} members` : "Say hi 👋"}
+                    {last ? `${last.sender_id === me ? "You: " : ""}${last.content.startsWith("🔒e2e1:") ? "🔒 Encrypted message" : last.content_type === "STICKER" ? `${last.content} Sticker` : last.content}` : c.kind === "GROUP" ? `${c.members.length} members` : "Say hi 👋"}
                   </div>
                 </div>
               </Link>

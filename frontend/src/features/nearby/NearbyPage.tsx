@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { FileUp, Gamepad2, Globe2, MapPin, MessageCircle, Radar, Wifi } from "lucide-react";
+import { FileUp, Gamepad2, Globe2, Hand, MapPin, MessageCircle, Mic, Phone, Radar, Video, Wifi } from "lucide-react";
+import { startCall } from "@/features/live/calls";
+import { inviteGame } from "@/features/live/games";
+import { startTalking, stopTalking } from "@/features/live/walkie";
+import { liveSend } from "@/lib/live";
 import { Button, cx } from "@/components/ui";
 import { gatewayApi } from "@/lib/gatewayApi";
 import { errorText } from "@/lib/http";
@@ -119,11 +123,42 @@ function LanTab() {
                 <Button className="h-9" onClick={() => void chat(p)}><MessageCircle className="h-4 w-4" /> Chat</Button>
                 <Button variant="subtle" className="h-9" title="Send a file in the chat (direct, at Wi-Fi speed)" onClick={() => void chat(p)}><FileUp className="h-4 w-4" /></Button>
               </div>
+              <div className="mt-2 flex flex-wrap gap-1.5 pl-[52px]">
+                <Button variant="subtle" className="h-8 text-xs" onClick={() => void startCall({ id: p.user.id, display_name: p.user.display_name }, false, "lan")}><Phone className="h-3.5 w-3.5" /> Call</Button>
+                <Button variant="subtle" className="h-8 text-xs" onClick={() => void startCall({ id: p.user.id, display_name: p.user.display_name }, true, "lan")}><Video className="h-3.5 w-3.5" /> Video</Button>
+                <Button variant="subtle" className="h-8 text-xs" onClick={() => void inviteGame({ id: p.user.id, display_name: p.user.display_name }, "ttt", "lan")}><Gamepad2 className="h-3.5 w-3.5" /> Tic-Tac-Toe</Button>
+                <Button variant="subtle" className="h-8 text-xs" onClick={() => void inviteGame({ id: p.user.id, display_name: p.user.display_name }, "c4", "lan")}><Gamepad2 className="h-3.5 w-3.5" /> Connect 4</Button>
+                <Button variant="subtle" className="h-8 text-xs" onClick={() => void liveSend(p.user.id, "wave", {}, "lan").then(() => toast("👋 Waved"))}><Hand className="h-3.5 w-3.5" /> Wave</Button>
+              </div>
             </li>
           ))}
         </ul>
-        <p className="flex items-center gap-1 text-xs text-muted"><Gamepad2 className="h-3.5 w-3.5" /> LAN games and walkie-talkie are coming next (see the roadmap).</p>
+        {people.length > 0 && <Walkie />}
       </div>
+    </div>
+  );
+}
+
+function Walkie() {
+  const [on, setOn] = useState(false);
+  const down = async () => {
+    try {
+      await startTalking("*");
+      setOn(true);
+    } catch {
+      toast("Microphone permission is needed", "error");
+    }
+  };
+  const up = () => (stopTalking(), setOn(false));
+  return (
+    <div className="rounded-2xl border border-line bg-surface p-4 text-center">
+      <div className="mb-2 text-sm font-semibold">Walkie-talkie — everyone nearby</div>
+      <button
+        onPointerDown={() => void down()} onPointerUp={up} onPointerLeave={() => on && up()}
+        className={cx("mx-auto flex h-20 w-20 items-center justify-center rounded-full text-white shadow-lg transition-transform", on ? "scale-110 bg-[#cf4b45]" : "brand-mark")}
+        aria-label="Hold to talk"
+      ><Mic className="h-8 w-8" /></button>
+      <p className="mt-2 text-xs text-muted">{on ? "Talking… (UDP, 8 kHz µ-law, 64 ms frames)" : "Hold to talk. Voice goes device-to-device over UDP — no internet."}</p>
     </div>
   );
 }
@@ -195,6 +230,8 @@ function CloudTab() {
                 <div className="text-xs text-muted">{p.distance}</div>
               </Link>
               <FollowButton userId={p.user.id} small />
+              <Button variant="subtle" className="h-9" aria-label="Call" onClick={() => void startCall({ id: p.user.id, display_name: p.user.display_name }, false, "cloud")}><Phone className="h-4 w-4" /></Button>
+              <Button variant="subtle" className="h-9" aria-label="Play a game" onClick={() => void inviteGame({ id: p.user.id, display_name: p.user.display_name }, "ttt", "cloud")}><Gamepad2 className="h-4 w-4" /></Button>
               <Button variant="subtle" className="h-9" onClick={() => void startDirect(p.user as unknown as User, "CLOUD").then((id) => nav(`/c/${id}`)).catch((e) => toast(errorText(e), "error"))}>
                 <MessageCircle className="h-4 w-4" />
               </Button>

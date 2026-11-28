@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     # "gateway" (one shared hub) or "peer" (the app on every device: zero setup, nearby people link
     # automatically, messages go only to the conversation members' devices).
     mode: str = "gateway"
+    # live channel voice (walkie-talkie) UDP port between devices
+    live_udp_port: int = 8770
 
     @property
     def peer_mode(self) -> bool:

@@ -16,6 +16,8 @@ interface Live {
 export const useSocialLive = create<Live>(() => ({ unread: 0, newPosts: 0, connected: false, lastEventAt: 0 }));
 
 let ws: WebSocket | null = null;
+/** cloud live-channel events (calls, games, waves) relayed through this inbox socket */
+export const cloudLiveListeners = new Set<(ev: { from: { id: string; display_name: string }; kind: string; data: unknown; at: number; via: "cloud" }) => void>();
 let stopped = true;
 let retry: ReturnType<typeof setTimeout> | null = null;
 let attempt = 0;
@@ -44,6 +46,7 @@ async function open() {
       const ev = JSON.parse(e.data);
       useSocialLive.setState({ lastEventAt: Date.now() });
       if (ev.type === "notification.new") useSocialLive.setState((s) => ({ unread: s.unread + 1 }));
+      if (ev.type === "live") for (const fn of cloudLiveListeners) fn(ev);
       if (ev.type === "feed.new_posts") useSocialLive.setState((s) => ({ newPosts: s.newPosts + (ev.count ?? 1) }));
     };
     sock.onclose = () => {

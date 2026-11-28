@@ -5,7 +5,7 @@ import socket
 
 import pytest
 
-for k, v in {"NEXORA_TCP_PORT": "0", "NEXORA_UDP_PORT": "0", "NEXORA_UDP_BROADCAST_ADDR": "127.0.0.1", "NEXORA_REQUIRE_PAIRING": "false",
+for k, v in {"NEXORA_TCP_PORT": "0", "NEXORA_UDP_PORT": "0", "NEXORA_UDP_BROADCAST_ADDR": "127.0.0.1", "NEXORA_REQUIRE_PAIRING": "false", "NEXORA_LIVE_UDP_PORT": "0",
              "NEXORA_LINKBRIDGE_PEER_PORT": "0", "NEXORA_LINKBRIDGE_UDP_PORT": "0"}.items():
     os.environ.setdefault(k, v)
 

@@ -53,6 +53,7 @@ class Link:
     ping_sent: float | None = None
     close: Any = None
     users: set = field(default_factory=set)  # user ids whose home is that node
+    live_udp: int | None = None  # that node's live-voice UDP port
 
     def public(self) -> dict:
         return {
@@ -84,6 +85,8 @@ class MeshManager:
         # peer mode: every device is a node; records go ONLY to nodes hosting a conversation member,
         # and nothing is relayed through third parties (privacy). Gateway mode floods (multi-hop).
         self.peer_mode = peer_mode
+        self.live = None  # LiveHub (set by main) — receives FrameType.LIVE
+        self.live_udp: int | None = None
         self.db, self.events, self.broker = db, events, broker
         self.me, self.name, self.key = gateway_id, name, key or ""
         self.enabled = bool(key)
@@ -158,7 +161,7 @@ class MeshManager:
         try:
             await client.connect(timeout=3)
             nonce_c = secrets.token_hex(16)
-            await client.send(FrameType.HELLO, metadata={"role": "gateway", "gateway_id": self.me, "name": self.name, "nonce": nonce_c, "users": await self._home_users()})
+            await client.send(FrameType.HELLO, metadata={"role": "gateway", "gateway_id": self.me, "name": self.name, "nonce": nonce_c, "users": await self._home_users(), "live_udp": self.live_udp})
             h, _ = await client.recv_type(FrameType.HELLO, FrameType.CHAT_ERROR, timeout=5)
             md = h.metadata
             gid = str(md.get("gateway_id", ""))
@@ -172,6 +175,7 @@ class MeshManager:
             if a.type != FrameType.AUTH or not a.metadata.get("ok"):
                 raise PermissionError("rejected by peer")
             link = Link(gid, str(md.get("name", "?"))[:64], client, "out", f"{host}:{port}", close=client.close, users=set(md.get("users") or []))
+            link.live_udp = md.get("live_udp")
             if not await self._link_up(link):
                 await client.close()
                 return False
@@ -209,10 +213,10 @@ class MeshManager:
                 return
             nonce_s = secrets.token_hex(16)
             peer = str(h.metadata.get("gateway_id", ""))[:64]
-            self._inbound[conn.id] = {"nonce": nonce_s, "gid": peer, "name": str(h.metadata.get("name", "?"))[:64], "link": None, "users": set(h.metadata.get("users") or [])}
+            self._inbound[conn.id] = {"nonce": nonce_s, "gid": peer, "name": str(h.metadata.get("name", "?"))[:64], "link": None, "users": set(h.metadata.get("users") or []), "live_udp": h.metadata.get("live_udp")}
             await conn.send(
                 FrameType.HELLO,
-                metadata={"role": "gateway", "gateway_id": self.me, "name": self.name, "nonce": nonce_s, "mac": _mac(self.key, "srv", str(h.metadata.get("nonce", "")), self.me), "users": await self._home_users()},
+                metadata={"role": "gateway", "gateway_id": self.me, "name": self.name, "nonce": nonce_s, "mac": _mac(self.key, "srv", str(h.metadata.get("nonce", "")), self.me), "users": await self._home_users(), "live_udp": self.live_udp},
             )
             return
         if st is None:
@@ -229,6 +233,7 @@ class MeshManager:
                 conn.writer.close()
                 return
             link = Link(st["gid"], st["name"], conn, "in", conn.peer, close=self._closer(conn), users=st["users"])
+            link.live_udp = st.get("live_udp")
             if not await self._link_up(link):
                 await conn.send(FrameType.AUTH, metadata={"ok": False, "error": "duplicate_link"})
                 conn.writer.close()
@@ -314,6 +319,9 @@ class MeshManager:
             await self._presence(h.metadata, link)
         elif t == FrameType.PING:
             await self._send(link, FrameType.PONG, metadata={"echo": h.metadata.get("t")})
+        elif t == FrameType.LIVE:
+            if self.live:
+                await self.live.on_mesh_frame(link, p)
         elif t == FrameType.PONG and link.ping_sent:
             link.rtt_ms = round((time.perf_counter() - link.ping_sent) * 1000, 2)
             link.ping_sent = None
