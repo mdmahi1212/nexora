@@ -4,7 +4,7 @@ import { APP_NAME } from "@/lib/config";
 
 const FILES = {
   windows: { href: "/downloads/NEXORA.exe", size: "≈ 27 MB" },
-  android: { href: "/downloads/NEXORA.apk", size: "≈ 38 MB" },
+  android: { href: "/downloads/NEXORA.apk", size: "≈ 42 MB" },
   termux: { href: "/downloads/nexora-gateway.zip", size: "≈ 0.4 MB" },
 };
 
