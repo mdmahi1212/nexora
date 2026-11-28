@@ -1,0 +1,224 @@
+import { Suspense, lazy, useEffect, useState, type ReactNode } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Activity, Bell, Bookmark, CalendarDays, Film, ShoppingBag, ChevronsLeft, ChevronsRight, Compass, Home, Menu, MessageCircle, Plus, Search, Settings, User, Users, X } from "lucide-react";
+import { Spinner, cx } from "@/components/ui";
+import { APP_NAME } from "@/lib/config";
+import { cloudEnabled } from "@/lib/cloudApi";
+import { startChat, stopChat, useNet } from "@/network/chatService";
+import { startSocialLive, stopSocialLive, useSocialLive } from "@/services/social/live";
+import { useChat } from "@/stores/chat";
+import { myId, useSession } from "@/stores/session";
+import { Toaster } from "@/features/social/common/toast";
+const RightRail = lazy(() => import("@/features/social/common/RightRail"));
+
+/** Network route pill — same NetworkManager state as the chat badge, visible on every screen. */
+export function NetPill({ className }: { className?: string }) {
+  const state = useNet((s) => s.state);
+  const queued = useNet((s) => s.outboxTotal);
+  const [label, tone] =
+    state === "LOCAL_READY" || state === "LOCAL_ACTIVE"
+      ? ["LOCAL · TCP", "bg-secondary/15 text-secondary"]
+      : state === "CLOUD_ACTIVE"
+        ? ["CLOUD", "bg-primary/15 text-primary"]
+        : state === "SYNCING"
+          ? ["SYNCING", "bg-warn/15 text-warn"]
+          : state === "OFFLINE"
+            ? [`OFFLINE${queued ? ` · ${queued} queued` : ""}`, "bg-danger/15 text-danger"]
+            : ["CHECKING", "bg-elevated text-muted"];
+  return (
+    <Link to="/diagnostics" title="Network route (open diagnostics)" className={cx("inline-flex min-h-11 items-center", className)} data-testid="net-pill">
+      <span className={cx("inline-flex h-7 items-center rounded-full px-2.5 text-[11px] font-semibold tracking-wide", tone)}>{label}</span>
+    </Link>
+  );
+}
+
+function useUnreadChats() {
+  const me = myId();
+  return useChat((s) => Object.values(s.conversations).filter((c) => c.last_message && c.last_message.sender_id !== me && c.last_message.delivery_status !== "READ").length);
+}
+
+interface NavItem {
+  to: string;
+  label: string;
+  icon: typeof Home;
+  badge?: number;
+  social?: boolean;
+}
+
+function useNav(): NavItem[] {
+  const unreadChats = useUnreadChats();
+  const unread = useSocialLive((s) => s.unread);
+  const username = useSession((s) => s.cloudUser?.username);
+  return [
+    { to: "/", label: "Home", icon: Home, social: true },
+    { to: "/messages", label: "Messages", icon: MessageCircle, badge: unreadChats },
+    { to: "/discover", label: "Discover", icon: Compass, social: true },
+    { to: "/search", label: "Search", icon: Search, social: true },
+    { to: "/communities", label: "Communities", icon: Users, social: true },
+    { to: "/videos", label: "Videos", icon: Film, social: true },
+    { to: "/events", label: "Events", icon: CalendarDays, social: true },
+    { to: "/marketplace", label: "Marketplace", icon: ShoppingBag, social: true },
+    { to: "/notifications", label: "Notifications", icon: Bell, badge: unread, social: true },
+    { to: "/saved", label: "Saved", icon: Bookmark, social: true },
+    { to: username ? `/u/${username}` : "/settings", label: "Profile", icon: User, social: true },
+    { to: "/settings", label: "Settings", icon: Settings },
+    { to: "/diagnostics", label: "Diagnostics", icon: Activity },
+  ];
+}
+
+const Badge = ({ n }: { n?: number }) =>
+  n ? <span className="ml-auto min-w-5 rounded-full bg-danger px-1.5 text-center text-[11px] font-bold leading-5 text-white" aria-label={`${n} unread`}>{n > 99 ? "99+" : n}</span> : null;
+
+function Sidebar() {
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem("nav:collapsed") === "1");
+  const social = !!useSession((s) => s.cloudUser) && cloudEnabled();
+  const items = useNav().filter((i) => social || !i.social);
+  return (
+    <nav aria-label="Main" className={cx("hidden h-full shrink-0 flex-col border-r border-line bg-surface transition-[width] duration-200 motion-reduce:transition-none lg:flex", collapsed ? "w-[72px]" : "w-60")}>
+      <div className="flex h-16 items-center gap-2 px-4">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary font-black text-white">N</span>
+        {!collapsed && <span className="text-lg font-bold tracking-tight">{APP_NAME}</span>}
+      </div>
+      <ul className="flex-1 space-y-0.5 overflow-y-auto px-2">
+        {items.map((i) => (
+          <li key={i.label}>
+            <NavLink
+              to={i.to}
+              end={i.to === "/"}
+              title={collapsed ? i.label : undefined}
+              className={({ isActive }) => cx("relative flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors", isActive ? "bg-elevated text-text" : "text-muted hover:bg-elevated/60 hover:text-text")}
+            >
+              <i.icon className="h-5 w-5 shrink-0" />
+              {!collapsed && i.label}
+              {collapsed ? !!i.badge && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-danger" aria-label={`${i.badge} unread`} /> : <Badge n={i.badge} />}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+      <div className="flex items-center gap-2 border-t border-line p-3">
+        {!collapsed && <NetPill />}
+        <button aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} onClick={() => (setCollapsed(!collapsed), localStorage.setItem("nav:collapsed", collapsed ? "0" : "1"))} className="ml-auto flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-elevated">
+          {collapsed ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
+        </button>
+      </div>
+    </nav>
+  );
+}
+
+function MobileTopBar({ onMenu }: { onMenu: () => void }) {
+  const unread = useSocialLive((s) => s.unread);
+  const social = !!useSession((s) => s.cloudUser) && cloudEnabled();
+  const nav = useNavigate();
+  return (
+    <header className="flex h-14 shrink-0 items-center gap-1 border-b border-line bg-surface px-2 lg:hidden">
+      <button aria-label="Open menu" onClick={onMenu} className="flex h-11 w-11 items-center justify-center rounded-xl text-muted hover:bg-elevated"><Menu className="h-5 w-5" /></button>
+      <span className="text-base font-bold tracking-tight">{APP_NAME}</span>
+      <NetPill className="ml-2" />
+      <div className="ml-auto flex items-center">
+        {social && (
+          <>
+            <button aria-label="Create post" onClick={() => nav("/", { state: { compose: Date.now() } })} className="flex h-11 w-11 items-center justify-center rounded-xl text-muted hover:bg-elevated"><Plus className="h-5 w-5" /></button>
+            <Link to="/notifications" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`} className="relative flex h-11 w-11 items-center justify-center rounded-xl text-muted hover:bg-elevated">
+              <Bell className="h-5 w-5" />
+              {unread > 0 && <span className="absolute right-1.5 top-1.5 min-w-4 rounded-full bg-danger px-1 text-center text-[10px] font-bold leading-4 text-white">{unread > 9 ? "9+" : unread}</span>}
+            </Link>
+          </>
+        )}
+      </div>
+    </header>
+  );
+}
+
+function BottomBar() {
+  const social = !!useSession((s) => s.cloudUser) && cloudEnabled();
+  const items = useNav();
+  const pick = (labels: string[]) => labels.map((l) => items.find((i) => i.label === l)!).filter((i) => social || !i.social);
+  const bar = pick(["Home", "Videos", "Messages", "Communities", "Profile"]);
+  return (
+    <nav aria-label="Primary" className="safe-bottom flex shrink-0 border-t border-line bg-surface pt-1 lg:hidden">
+      {(bar.length ? bar : pick(["Messages", "Settings"])).map((i) => (
+        <NavLink key={i.label} to={i.to} end={i.to === "/"} className={({ isActive }) => cx("relative flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 text-[11px]", isActive ? "text-primary" : "text-muted")}>
+          <i.icon className="h-5 w-5" />
+          {i.label}
+          {!!i.badge && <span className="absolute right-[calc(50%-18px)] top-1 h-2.5 w-2.5 rounded-full bg-danger" aria-label={`${i.badge} unread`} />}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
+function Drawer({ onClose }: { onClose: () => void }) {
+  const social = !!useSession((s) => s.cloudUser) && cloudEnabled();
+  const items = useNav().filter((i) => social || !i.social);
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", esc);
+    return () => document.removeEventListener("keydown", esc);
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-50 bg-black/60 lg:hidden" onClick={onClose}>
+      <nav aria-label="Menu" className="h-full w-72 max-w-[85vw] overflow-y-auto border-r border-line bg-surface p-2" onClick={(e) => e.stopPropagation()}>
+        <div className="flex h-12 items-center px-2">
+          <span className="flex-1 font-bold">{APP_NAME}</span>
+          <button aria-label="Close menu" onClick={onClose} className="flex h-11 w-11 items-center justify-center rounded-xl hover:bg-elevated"><X className="h-5 w-5" /></button>
+        </div>
+        {items.map((i) => (
+          <NavLink key={i.label} to={i.to} end={i.to === "/"} onClick={onClose} className={({ isActive }) => cx("flex h-12 items-center gap-3 rounded-xl px-3 text-sm", isActive ? "bg-elevated" : "hover:bg-elevated/60")}>
+            <i.icon className="h-5 w-5" /> {i.label}
+            <Badge n={i.badge} />
+          </NavLink>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+/** Social pages scroll inside this container (the body itself doesn't scroll). */
+export function ScrollPage({ children, rail = true }: { children: ReactNode; rail?: boolean }) {
+  return (
+    <div className="flex h-full min-w-0">
+      <div id="main-scroll" className="h-full min-w-0 flex-1 overflow-y-auto">
+        <Suspense fallback={<Spinner label="Loading…" />}>{children}</Suspense>
+      </div>
+      {rail && (
+        <Suspense fallback={null}>
+          <RightRail />
+        </Suspense>
+      )}
+    </div>
+  );
+}
+
+export function MainLayout() {
+  const [drawer, setDrawer] = useState(false);
+  const loc = useLocation();
+  const social = !!useSession((s) => s.cloudUser) && cloudEnabled();
+  useEffect(() => setDrawer(false), [loc.pathname]);
+  useEffect(() => {
+    void startChat();
+    return () => {
+      stopChat();
+      useChat.getState().reset();
+    };
+  }, []);
+  useEffect(() => {
+    if (!social) return;
+    startSocialLive();
+    return () => stopSocialLive();
+  }, [social]);
+
+  return (
+    <div className="flex h-full overflow-hidden">
+      <Sidebar />
+      <div className="flex h-full min-w-0 flex-1 flex-col">
+        <MobileTopBar onMenu={() => setDrawer(true)} />
+        <main className="min-h-0 flex-1">
+          <Outlet />
+        </main>
+        <BottomBar />
+      </div>
+      {drawer && <Drawer onClose={() => setDrawer(false)} />}
+      <Toaster />
+    </div>
+  );
+}

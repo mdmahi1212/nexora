@@ -1,0 +1,22 @@
+node_modules
+.venv
+__pycache__
+.env
+.env.local
+.dev.vars
+.wrangler
+dist
+gateway/data
+*.log
+
+.vercel
+gateway/build
+gateway/dist
+release/windows/*.exe
+
+# Android build outputs / machine-specific
+android/app/.gradle
+android/app/build
+android/app/app/build
+android/app/local.properties
+release/android/*.apk

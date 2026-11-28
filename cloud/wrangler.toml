@@ -1,0 +1,38 @@
+name = "nexora-cloud"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+ALLOWED_ORIGINS = "https://nexora-beta-dun.vercel.app,http://localhost:5173,http://127.0.0.1:5173,http://localhost:8765,http://127.0.0.1:8765"
+FILES_CLOUD_ENABLED = "false"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "nexora"
+database_id = "05ff9434-3c47-4bfc-81d8-4236ff35af97"
+migrations_dir = "migrations"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "ConversationRoom"
+
+[[durable_objects.bindings]]
+name = "INBOX"
+class_name = "UserInbox"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ConversationRoom"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["UserInbox"]
+
+# R2 is enabled in Session B only if the account has R2 turned on.
+# [[r2_buckets]]
+# binding = "FILES"
+# bucket_name = "nexora-files"
+
+[triggers]
+crons = ["0 * * * *"]

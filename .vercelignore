@@ -1,0 +1,12 @@
+gateway
+cloud
+scripts
+docs
+**/node_modules
+**/dist
+**/.env
+**/.env.local
+**/.dev.vars
+**/.wrangler
+*.log
+PROGRESS.md
