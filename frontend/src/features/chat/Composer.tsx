@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { Paperclip, SendHorizontal, X, Smile } from "lucide-react";
+import { Mic, Paperclip, SendHorizontal, X, Smile } from "lucide-react";
 import { cancelTransfer, sendFile, useTransfers } from "@/network/fileTransfer";
 import { formatSize } from "./FileAttachment";
 import { Button } from "@/components/ui";
@@ -26,6 +26,33 @@ export function Composer({ conversationId, disabled }: { conversationId: string;
   }, [text]);
 
   const [picker, setPicker] = useState(false);
+  const [rec, setRec] = useState(false);
+  const recorder = useRef<MediaRecorder | null>(null);
+  async function startRec() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mr = new MediaRecorder(stream);
+      const parts: Blob[] = [];
+      const t0 = Date.now();
+      mr.ondataavailable = (e) => e.data.size && parts.push(e.data);
+      mr.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        if (Date.now() - t0 < 600) return; // accidental tap
+        const type = mr.mimeType || "audio/webm";
+        void sendFile(conversationId, new File(parts, `voice-note-${new Date().toISOString().slice(11, 19).replace(/:/g, "")}.${type.includes("mp4") ? "m4a" : "webm"}`, { type }));
+      };
+      mr.start();
+      recorder.current = mr;
+      setRec(true);
+    } catch {
+      alert("Microphone permission is needed for voice notes");
+    }
+  }
+  function stopRec() {
+    recorder.current?.stop();
+    recorder.current = null;
+    setRec(false);
+  }
   function submit() {
     const t = text.trim();
     if (!t || disabled) return;
@@ -68,6 +95,15 @@ export function Composer({ conversationId, disabled }: { conversationId: string;
           />
         )}
       </div>
+      <button
+        aria-label={rec ? "Recording… release to send" : "Hold to record a voice note"}
+        onPointerDown={() => void startRec()}
+        onPointerUp={stopRec}
+        onPointerLeave={() => rec && stopRec()}
+        className={"flex h-11 w-11 shrink-0 items-center justify-center rounded-full " + (rec ? "animate-pulse bg-danger text-white" : "text-muted hover:bg-elevated")}
+      >
+        <Mic className="h-5 w-5" />
+      </button>
       <Button size="icon" variant="ghost" aria-label="Attach file" onClick={() => fileRef.current?.click()} className="rounded-full">
         <Paperclip className="h-5 w-5" />
       </Button>

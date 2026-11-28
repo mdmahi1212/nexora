@@ -6,6 +6,7 @@ import { visibleTo } from "../../social/visibility";
 import { blockedEitherWay } from "../../social/graph";
 import { IMAGE_MIMES, LIMITS, deleteBlobs, getBlob, processor, putBlob, r2Enabled, sniffImage, verifyMediaSig } from "../../social/media";
 import { limited } from "../../social/limits";
+import { D1_FILE_MAX, chunkResponse, putChunks } from "../../social/chunks";
 
 interface MediaRow {
   id: string;
@@ -47,6 +48,10 @@ mediaPublic.get("/:id", async (c) => {
     if (!payload || payload.typ !== "access") return c.json({ error: "unauthorized" }, 401);
     if (!(await mediaVisible(c.env.DB, payload.sub, m))) return c.json({ error: "not_found" }, 404);
   }
+  if (m.kind === "video" && variant === "full" && m.storage === "d1") {
+    const sz = await c.env.DB.prepare("SELECT bytes FROM media WHERE id = ?").bind(id).first<{ bytes: number }>();
+    return chunkResponse(c.env, `media:${id}`, sz?.bytes ?? 0, c.req.header("Range") ?? null, { "Content-Type": m.mime, "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff" });
+  }
   const body = await getBlob(c.env, m.storage, id, variant);
   if (!body) return c.json({ error: "not_found" }, 404);
   return new Response(body, {
@@ -84,8 +89,29 @@ media.post("/", async (c) => {
   if (/[\\/]|\.\./.test(file.name)) return c.json({ error: "invalid_filename" }, 400);
 
   if (kind === "video") {
-    if (!r2Enabled(c.env)) return c.json({ error: "video_requires_r2", detail: "Video storage needs Cloudflare R2, which is not enabled on this deployment." }, 503);
-    return c.json({ error: "not_implemented_yet" }, 501);
+    // free video storage: chunked into D1 (no R2/card needed). Poster image (optional) goes in the thumb slot.
+    const mime = file.type;
+    if (!["video/mp4", "video/webm", "video/quicktime"].includes(mime)) return c.json({ error: "unsupported_media_type", detail: "MP4 or WebM video" }, 415);
+    if (file.size > D1_FILE_MAX) return c.json({ error: "file_too_large", max_bytes: D1_FILE_MAX }, 413);
+    const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+    const isMp4 = String.fromCharCode(...head.slice(4, 8)) === "ftyp", isWebm = head[0] === 0x1a && head[1] === 0x45 && head[2] === 0xdf && head[3] === 0xa3;
+    if (!isMp4 && !isWebm) return c.json({ error: "unsupported_media_type", detail: "the file content is not MP4/WebM" }, 415);
+    const id = crypto.randomUUID();
+    const w = Number(form.get("width")) || null, h = Number(form.get("height")) || null, dur = Number(form.get("duration_ms")) || null;
+    await c.env.DB.prepare("INSERT INTO media (id, owner_id, storage, kind, mime, bytes, width, height, duration_ms, thumb_key, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
+      .bind(id, user.id, "d1", "video", mime, file.size, w, h, dur, thumb instanceof File ? "thumb" : null, Date.now()).run();
+    try {
+      await putChunks(c.env, `media:${id}`, file.stream(), D1_FILE_MAX);
+    } catch {
+      await c.env.DB.prepare("DELETE FROM media WHERE id = ?").bind(id).run();
+      return c.json({ error: "upload_failed" }, 500);
+    }
+    if (thumb instanceof File && thumb.size <= LIMITS.imageThumb) {
+      const td = await thumb.arrayBuffer();
+      const ts = sniffImage(td);
+      if (ts) await putBlob(c.env, id, "thumb", td, ts);
+    }
+    return c.json({ media: { id, kind: "video", mime, bytes: file.size, width: w, height: h, duration_ms: dur, storage: "d1" } }, 201);
   }
   if (kind !== "image") return c.json({ error: "invalid_kind" }, 400);
 

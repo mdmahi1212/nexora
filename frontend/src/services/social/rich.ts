@@ -32,6 +32,7 @@ export const richApi = {
   replyStory: (id: string, text: string) => authed<{ conversation_id: string }>(`/api/stories/${id}/reply`, json("POST", { text })),
   deleteStory: (id: string) => authed(`/api/stories/${id}`, json("DELETE")),
   videoFeed: (cursor?: string | null) => authed<Page<{ id: string; caption: string; url: string; poster_url: string; author: UserBrief; view_count: number }> & { storage_available: boolean }>(`/api/videos/feed${qs({ cursor })}`),
+  createVideo: (media_id: string, caption: string, audience: "public" | "followers" | "friends") => authed<{ video: { id: string } }>("/api/videos", json("POST", { media_id, caption, audience })),
   viewVideo: (id: string) => authed(`/api/videos/${id}/view`, json("POST")),
   events: (list: string, cursor?: string | null) => authed<Page<EventItem>>(`/api/events${qs({ list, cursor })}`),
   event: (id: string) => authed<{ event: EventItem }>(`/api/events/${id}`),

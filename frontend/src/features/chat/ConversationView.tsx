@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Gamepad2, Info, MessageCircle, Phone, Video } from "lucide-react";
+import { ArrowLeft, Gamepad2, Info, MessageCircle, Phone, Send, Video } from "lucide-react";
+import { sendDirect } from "@/features/live/directFiles";
 import { startCall } from "@/features/live/calls";
 import { inviteGame } from "@/features/live/games";
 import { Avatar, Button, EmptyState, ErrorState, Spinner } from "@/components/ui";
@@ -92,6 +93,10 @@ export function ConversationView({ onToggleDetails }: { onToggleDetails: () => v
           <>
             <Button size="icon" variant="ghost" aria-label="Voice call" onClick={() => void startCall({ id: other.id, display_name: title }, false, conv.onLocal && !conv.onCloud ? "lan" : "auto")}><Phone className="h-5 w-5" /></Button>
             <Button size="icon" variant="ghost" aria-label="Video call" onClick={() => void startCall({ id: other.id, display_name: title }, true, conv.onLocal && !conv.onCloud ? "lan" : "auto")}><Video className="h-5 w-5" /></Button>
+            <label className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl text-muted hover:bg-elevated" title="Send a file directly (any size, both online, nothing stored)">
+              <Send className="h-5 w-5" />
+              <input type="file" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void sendDirect({ id: other.id, display_name: title }, f, conv.onLocal && !conv.onCloud ? "lan" : "auto"); e.target.value = ""; }} />
+            </label>
             <Button size="icon" variant="ghost" aria-label="Play a game" onClick={() => void inviteGame({ id: other.id, display_name: title }, "ttt", conv.onLocal && !conv.onCloud ? "lan" : "auto")}><Gamepad2 className="h-5 w-5" /></Button>
           </>
         )}

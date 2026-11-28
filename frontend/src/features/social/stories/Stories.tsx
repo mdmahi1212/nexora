@@ -11,6 +11,7 @@ import type { UserBrief } from "@/services/social/types";
 import { useSession } from "@/stores/session";
 import { UserAvatar, relTime } from "../common/bits";
 import { toast } from "../common/toast";
+import { uploadVideo } from "../videos/uploadVideo";
 
 const BG: Record<string, string> = {
   violet: "from-[#D0683A] to-[#3b2fd1]",
@@ -159,7 +160,7 @@ function StoryViewer({ tray, start, meId, onClose }: { tray: StoryTrayItem[]; st
           ) : story.kind === "text" ? (
             <div className={cx("flex h-full items-center justify-center bg-gradient-to-br p-8 text-center font-bold text-white", BG[story.bg] ?? BG.violet)} style={{ fontSize: story.font_size }}>{story.text}</div>
           ) : (
-            <img src={abs(story.media_url) ?? undefined} alt="" className="h-full w-full object-contain" draggable={false} />
+            story.kind === "video" ? <video src={abs(story.media_url) ?? undefined} autoPlay playsInline className="h-full w-full object-contain" /> : <img src={abs(story.media_url) ?? undefined} alt="" className="h-full w-full object-contain" draggable={false} />
           )}
           {story?.overlays.map((o, k) => (
             <span key={k} className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 text-5xl" style={{ left: `${o.x * 100}%`, top: `${o.y * 100}%`, transform: `translate(-50%,-50%) scale(${o.scale ?? 1})` }}>{o.emoji}</span>
@@ -233,7 +234,7 @@ function StoryViewer({ tray, start, meId, onClose }: { tray: StoryTrayItem[]; st
 }
 
 function StoryComposer({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
-  const [mode, setMode] = useState<"text" | "image">("text");
+  const [mode, setMode] = useState<"text" | "image" | "video">("text");
   const [text, setText] = useState("");
   const [bg, setBg] = useState("violet");
   const [size, setSize] = useState(32);
@@ -247,7 +248,10 @@ function StoryComposer({ onClose, onDone }: { onClose: () => void; onDone: () =>
     setBusy(true);
     try {
       let media_id: string | undefined;
-      if (mode === "image") {
+      if (mode === "video") {
+        if (!file) return;
+        media_id = await uploadVideo(file.f);
+      } else if (mode === "image") {
         if (!file) return;
         const img = await prepareImage(file.f);
         await cloudApi.me();
@@ -274,8 +278,8 @@ function StoryComposer({ onClose, onDone }: { onClose: () => void; onDone: () =>
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label="Create story" onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-2xl border border-line bg-surface p-3">
         <div className="mb-2 flex items-center gap-2">
-          {(["text", "image"] as const).map((m) => <button key={m} onClick={() => setMode(m)} className={cx("h-9 rounded-full px-4 text-sm capitalize", mode === m ? "bg-primary text-white" : "bg-elevated")}>{m}</button>)}
-          <span className="ml-auto text-xs text-muted">Video stories need R2</span>
+          {(["text", "image", "video"] as const).map((m) => <button key={m} onClick={() => setMode(m)} className={cx("h-9 rounded-full px-4 text-sm capitalize", mode === m ? "bg-primary text-white" : "bg-elevated")}>{m}</button>)}
+          <span className="ml-auto text-xs text-muted">{mode === "video" ? "≤ 25 MB" : ""}</span>
           <button aria-label="Close" onClick={onClose} className="flex h-11 w-11 items-center justify-center"><X className="h-5 w-5" /></button>
         </div>
         <div
@@ -290,11 +294,11 @@ function StoryComposer({ onClose, onDone }: { onClose: () => void; onDone: () =>
           }}
           id="story-canvas"
         >
-          {mode === "image" && (file ? <img src={file.url} alt="" className="h-full w-full object-cover" /> : <button onClick={() => fileRef.current?.click()} className="flex h-full w-full items-center justify-center bg-elevated text-sm text-muted">Pick a photo</button>)}
+          {mode !== "text" && (file ? (mode === "video" ? <video src={file.url} autoPlay muted loop playsInline className="h-full w-full object-cover" /> : <img src={file.url} alt="" className="h-full w-full object-cover" />) : <button onClick={() => fileRef.current?.click()} className="flex h-full w-full items-center justify-center bg-elevated text-sm text-muted">{mode === "video" ? "Pick a video" : "Pick a photo"}</button>)}
           {mode === "text" && <div className="flex h-full items-center justify-center p-6 text-center font-bold text-white" style={{ fontSize: size }}>{text || "Type something"}</div>}
           {overlays.map((o, k) => <span key={k} className="absolute -translate-x-1/2 -translate-y-1/2 text-4xl" style={{ left: `${o.x * 100}%`, top: `${o.y * 100}%` }}>{o.emoji}</span>)}
         </div>
-        <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && setFile({ f: e.target.files[0], url: URL.createObjectURL(e.target.files[0]) })} />
+        <input ref={fileRef} type="file" accept={mode === "video" ? "video/mp4,video/webm,video/quicktime" : "image/*"} hidden onChange={(e) => e.target.files?.[0] && setFile({ f: e.target.files[0], url: URL.createObjectURL(e.target.files[0]) })} />
         <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={500} rows={2} placeholder={mode === "text" ? "Your text" : "Caption (optional)"} aria-label="Story text" className="mt-2 w-full resize-none rounded-xl bg-bg p-2 text-sm outline-none" />
         {mode === "text" && (
           <div className="mt-1 flex items-center gap-1">
@@ -311,7 +315,7 @@ function StoryComposer({ onClose, onDone }: { onClose: () => void; onDone: () =>
           <select value={audience} onChange={(e) => setAudience(e.target.value)} aria-label="Who can see this story" className="h-11 rounded-xl border border-line bg-bg px-2 text-sm">
             <option value="public">Public</option><option value="followers">Followers</option><option value="friends">Friends</option><option value="close_friends">Close friends</option>
           </select>
-          <Button className="flex-1" loading={busy} disabled={mode === "image" ? !file : !text.trim()} onClick={() => void publish()}>Share 24 h</Button>
+          <Button className="flex-1" loading={busy} disabled={mode !== "text" ? !file : !text.trim()} onClick={() => void publish()}>Share 24 h</Button>
         </div>
       </div>
     </div>

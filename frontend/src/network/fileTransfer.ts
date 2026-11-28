@@ -64,10 +64,10 @@ export async function sendFile(cid: string, file: File) {
 function friendly(code: string) {
   const map: Record<string, string> = {
     invalid_filename: "File name not allowed (no paths, '..', or hidden names).",
-    file_too_large: "File is larger than the gateway allows.",
+    file_too_large: "Over 25 MB for cloud storage — use the ➤ Send directly button in the chat header (any size, both online)",
     forbidden: "You're not a member of this conversation.",
     file_hash_mismatch: "File corrupted in transit (SHA-256 mismatch).",
-    cloud_files_disabled: "Cloud file storage is disabled on this deployment (Cloudflare R2 not enabled). Use LAN mode to send files.",
+    cloud_files_disabled: "Cloud file storage is unavailable right now. Use LAN mode to send files.",
   };
   return map[code] ?? code.replace(/_/g, " ");
 }
@@ -164,7 +164,15 @@ export function resumeTransfers() {
   }
 }
 
-export async function downloadFile(meta: FileMeta) {
+const blobCache = new Map<string, Promise<Blob>>();
+/** Fetch an attachment (LAN gateway or cloud), SHA-256-checked for LAN files. Cached per message. */
+export function fetchFileBlob(meta: FileMeta): Promise<Blob> {
+  const key = meta.transfer_id || meta.attachment_id || meta.name;
+  if (!blobCache.has(key)) blobCache.set(key, fetchBlob(meta).catch((e) => (blobCache.delete(key), Promise.reject(e))));
+  return blobCache.get(key)!;
+}
+
+async function fetchBlob(meta: FileMeta): Promise<Blob> {
   let blob: Blob;
   if (meta.source === "LOCAL") {
     if (!gatewayBase()) throw new Error("This file is on the LAN gateway — open NEXORA on the same network to download it.");
@@ -178,6 +186,11 @@ export async function downloadFile(meta: FileMeta) {
     if (!res.ok) throw new HttpError(res.status, `http_${res.status}`);
     blob = await res.blob();
   }
+  return blob;
+}
+
+export async function downloadFile(meta: FileMeta) {
+  const blob = await fetchFileBlob(meta);
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = meta.name;

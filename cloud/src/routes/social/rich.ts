@@ -46,7 +46,6 @@ stories.post("/", async (c) => {
   const b = await parseBody(c, storySchema);
   if (isResponse(b)) return b;
   const me = c.get("user").id;
-  if (b.kind === "video" && !r2Enabled(c.env)) return c.json({ error: "video_requires_r2" }, 503);
   if (b.kind === "text" && !b.text?.trim()) return c.json({ error: "text_required" }, 400);
   if (b.kind !== "text" && (!b.media_id || !(await ownsMedia(c.env.DB, [b.media_id], me, b.kind === "video" ? "video" : "image")))) return c.json({ error: "invalid_media" }, 400);
   const id = crypto.randomUUID();
@@ -141,7 +140,6 @@ stories.delete("/:id", async (c) => {
 
 // ================================================================ SHORT VIDEOS (storage requires R2)
 videos.post("/", async (c) => {
-  if (!r2Enabled(c.env)) return c.json({ error: "video_requires_r2", detail: "Short videos need Cloudflare R2, which is not enabled on this deployment." }, 503);
   const b = await parseBody(c, z.object({ media_id: z.string().uuid(), caption: z.string().max(2200).default(""), audience: z.enum(["public", "followers", "friends"]).default("public") }));
   if (isResponse(b)) return b;
   const me = c.get("user").id;
@@ -166,7 +164,7 @@ videos.get("/feed", async (c) => {
   const users = await briefUsers(c.env, rows.map((r) => r.author_id));
   const last = rows[rows.length - 1];
   return c.json({
-    storage_available: r2Enabled(c.env),
+    storage_available: true, // R2 or the free D1 chunk store
     items: await Promise.all(rows.map(async (v) => ({ ...v, author: users.get(v.author_id), url: await signedMediaUrl(c.env, v.media_id, "full"), poster_url: await signedMediaUrl(c.env, v.media_id, "thumb") }))),
     nextCursor: rows.length === limit && last ? encodeCursor({ t: last.created_at, id: last.id }) : null,
   });

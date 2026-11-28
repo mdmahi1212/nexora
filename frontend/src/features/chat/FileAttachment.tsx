@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Download, FileText, Loader2, ShieldCheck } from "lucide-react";
 import { cx } from "@/components/ui";
-import { downloadFile } from "@/network/fileTransfer";
+import { downloadFile, fetchFileBlob } from "@/network/fileTransfer";
 import { errorText } from "@/lib/http";
 
 export interface FileMeta {
@@ -20,10 +20,32 @@ export function formatSize(n: number) {
   return `${(n / 1048576).toFixed(1)} MB`;
 }
 
+function InlineMedia({ meta }: { meta: FileMeta }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [err, setErr] = useState(false);
+  useEffect(() => {
+    let u: string | null = null;
+    void fetchFileBlob(meta).then((b) => setUrl((u = URL.createObjectURL(b)))).catch(() => setErr(true));
+    return () => void (u && URL.revokeObjectURL(u));
+  }, [meta.transfer_id, meta.attachment_id]);
+  if (err) return null;
+  if (!url) return <div className="h-10 animate-pulse rounded-xl bg-black/10" />;
+  const m = meta.mime || "";
+  if (m.startsWith("image/")) return <img src={url} alt={meta.name} className="max-h-72 rounded-xl object-cover" />;
+  if (m.startsWith("audio/")) return <audio src={url} controls className="h-10 w-64 max-w-full" />;
+  if (m.startsWith("video/")) return <video src={url} controls playsInline className="max-h-72 rounded-xl" />;
+  return null;
+}
+
 export function FileAttachment({ meta, mine }: { meta: FileMeta; mine: boolean }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const inline = /^(image|audio|video)\//.test(meta.mime || "") && meta.size < 25 * 1024 * 1024;
+  const voice = (meta.name || "").startsWith("voice-note");
+  if (voice) return <div className="py-1"><InlineMedia meta={meta} /><div className="text-[11px] opacity-70">🎙️ Voice note · {meta.source === "LOCAL" ? "LAN" : "cloud"}</div></div>;
   return (
+    <>
+    {inline && <div className="pb-1"><InlineMedia meta={meta} /></div>}
     <div className="flex min-w-[220px] items-center gap-3 py-1">
       <div className={cx("flex h-11 w-11 shrink-0 items-center justify-center rounded-xl", mine ? "bg-white/15" : "bg-bg")}>
         <FileText className="h-5 w-5" />
@@ -59,5 +81,6 @@ export function FileAttachment({ meta, mine }: { meta: FileMeta; mine: boolean }
         {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}
       </button>
     </div>
+    </>
   );
 }

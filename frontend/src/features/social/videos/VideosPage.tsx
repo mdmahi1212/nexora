@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { uploadVideo } from "./uploadVideo";
+import { toast } from "../common/toast";
+import { errorText } from "@/lib/http";
 import { Film, Volume2, VolumeX } from "lucide-react";
 import { EmptyState, Spinner } from "@/components/ui";
 import { abs } from "@/services/social/api";
@@ -9,8 +12,35 @@ import { UserAvatar, useInfinite } from "../common/bits";
  * Vertical snap feed. Only the current and next video get a `src` (max 2 elements); the rest show posters.
  * Views count once per viewer per day after 2 s of playback. Upload/storage needs Cloudflare R2.
  */
+function UploadVideo({ onDone, className }: { onDone: () => void; className?: string }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState<number | null>(null);
+  const pick = async (f: File) => {
+    const caption = prompt("Caption (optional)") ?? "";
+    setBusy(0);
+    try {
+      const id = await uploadVideo(f, (p) => setBusy(p));
+      await richApi.createVideo(id, caption, "public");
+      toast("Video posted");
+      onDone();
+    } catch (e) {
+      toast(errorText(e), "error");
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <>
+      <input ref={ref} type="file" accept="video/mp4,video/webm,video/quicktime" hidden onChange={(e) => e.target.files?.[0] && void pick(e.target.files[0])} />
+      <button onClick={() => ref.current?.click()} disabled={busy !== null} className={className ?? "bg-primary h-11 rounded-xl px-4 font-semibold text-white"}>
+        {busy !== null ? `Uploading ${Math.round(busy * 100)}%` : "+ Upload video (≤ 25 MB)"}
+      </button>
+    </>
+  );
+}
+
 export default function VideosPage() {
-  const [storage, setStorage] = useState<boolean | null>(null);
+  const [, setStorage] = useState<boolean | null>(null);
   const list = useInfinite(async (c) => {
     const r = await richApi.videoFeed(c);
     setStorage(r.storage_available);
@@ -33,7 +63,8 @@ export default function VideosPage() {
         <EmptyState
           icon={<Film className="h-6 w-6" />}
           title="No short videos yet"
-          body={storage === false ? "Short-video upload needs Cloudflare R2 storage, which isn't enabled on this deployment (it requires a card on the Cloudflare account). Photos and text stories work without it." : "Be the first to post one."}
+          body="Be the first to post one."
+          action={<UploadVideo onDone={() => location.reload()} />}
         />
       </div>
     );
@@ -50,6 +81,7 @@ export default function VideosPage() {
         </section>
       ))}
       <div ref={list.sentinel} />
+      <div className="fixed bottom-24 right-4 z-20 lg:bottom-6"><UploadVideo onDone={() => location.reload()} className="bg-primary h-12 rounded-full px-5 font-semibold text-white shadow-xl" /></div>
     </div>
   );
 }
