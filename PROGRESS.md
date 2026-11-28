@@ -143,3 +143,40 @@ Limits: messages replicate to every gateway in the mesh (trusted by shared key; 
 - Windows app `release/windows/NEXORA.exe`: done and smoke-tested.
 - Android APK `release/android/NEXORA.apk`: built (Chaquopy + pure-Python shims, 53/53 tests pass on the shims, bundle smoke-tested on PC). **Not yet run on a real phone.** Rebuild with `android/build-apk.sh`.
 exora-tools`.
+
+## P2P expansion (LinkBridge) — `p2p-expansion.md`
+Plan: a separate section (own folders `gateway/app/linkbridge/`, `frontend/src/features/linkbridge/`; own ports 8768 TLS / 8769 UDP;
+own SQLite file `data/linkbridge/linkbridge.db` with `lb_*` tables; own API `/api/linkbridge/*`). M1 identity+TLS peering → M2 messaging+transfers
+→ M3 folder sync (Session E); M4–M6 internet paths, relay, diagnostics (Session F). Outside-folder edits: main.py (router + lifespan), test_app env,
+App.tsx route, MainLayout nav entry. `NEXORA_LINKBRIDGE_ENABLED=false` → no sockets, `/api/linkbridge/*` 404.
+
+### Milestone 1 — done (same-host)
+- Ed25519 identity + self-signed cert (`identity/keys.py`), key file owner-only (icacls). device_id = fingerprint (bound to the key).
+- TLS 1.3 peer server/links (`p2p/peer_link.py`): cert pinning + Ed25519 mutual auth over both nonces + server cert hash; nonce replay cache; version negotiation.
+- Signed UDP discovery (`discovery/udp.py`): broadcast + multicast 239.255.77.77 per private interface, sig/key/skew/seq checks, PROBE/PROBE_ACK, manual targets.
+- Pairing with 6-digit SAS approval, or a one-time code/QR token; trust/revoke/block (blocked discovery ignored); connection manager (states, heartbeat, backoff, dedupe).
+- API hardening (`security.py`): loopback only, Host allowlist, Origin allowlist, per-start control token, path confinement. Live WS `/api/linkbridge/ws`.
+- UI: LinkBridge nav entry → own layout + sub-nav: Overview, Devices (SAS prompt, pair, code/QR, connect by IP, revoke/block/auto-accept), Activity (filter + CSV).
+- Tests: `tests/linkbridge/` 21 tests (real sockets; same-host). Full gateway suite 74/74. Manual: two gateways on one PC paired in the UI, SAS matched, state LAN · TLS.
+
+### Milestone 2 — done (same-host)
+- Messaging (`messaging/service.py`): 1:1 (stable id) + groups (fan-out), per-recipient queued/sent/delivered/failed, retry, FTS5 search; the delivery table is the persistent outbound queue (flushed on link-up). No cloud involved.
+- Transfers (`transfers/manager.py`): offer → approve/reject/auto-accept + destination; files, multi-file, folders (manifest, `../` rejected); 3 concurrent/peer; per-chunk + whole-file SHA-256; bad chunk resent ≤3× then FAILED; pause/resume/cancel/retry; resume from the receiver's chunk set; survives restarts; `.part` + rename; `name (1).ext`; token-bucket limit; speed (5 s window) + ETA.
+- API: conversations/messages/search, stage uploads (streamed), transfers + actions. UI: Messages, File Transfer (drag-drop files/folders, folder picker, path, incoming approval, tabs, pause/resume/cancel/retry), Overview transfers card.
+- Tests: 12 more (incl. **200 MB pause → receiver killed → restarted → resumed, hashes match**, ~9 s on loopback). LinkBridge suite 33. Manual: UI message delivered A→B; 5 MB file accepted in B's UI, SHA-256 matched.
+
+### Milestone 3 — done (same-host)
+- `sync/`: watchdog watcher (2 s debounce) + 5-min full scan; index (size, mtime, sha256, tombstones, version vector per file);
+  SYNC_INDEX → per-file VV comparison → SYNC_PULL/SYNC_PUSH (chunked, SHA-256 verified, `.nexora/tmp` → atomic move).
+- Conflicts (concurrent edits, different content) keep both: `name (conflict from <device> <yyyy-mm-dd hh-mm>).ext`, listed in the UI
+  with Keep mine / Use theirs / Keep both. Edit-vs-delete keeps the edit. Previous 5 versions in `.nexora/versions` (size-capped).
+- Modes: two-way, send-only (peer becomes receive-only; the source always wins there, local edits go to history). Pause/resume/Sync now.
+- UI: Folder Sync page (add folder + device + mode, status, conflicts, history). API `/api/linkbridge/sync/*`.
+- Tests: 4 (two-way create/modify/delete within 5 s, simultaneous edits → both versions on both sides, send-only, history cap).
+
+### Session E result
+- Regression gate: gateway **90 passed** (53 NEXORA + 37 LinkBridge), cloud 38, frontend 28, build OK.
+- Windows exe rebuilt with LinkBridge (cryptography/psutil/watchdog + bundled migrations); smoke: LinkBridge running on 8768/8769.
+  A LinkBridge start failure is logged and never stops NEXORA. Android keeps it off (`NEXORA_LINKBRIDGE_ENABLED=false`).
+- All results are **same-host** (two agents on one PC). Not yet run on two real computers.
+- Next: Session F — Milestones 4–6 (signaling DO, STUN, hole punching, QUIC, relay + E2E, Network diagnostics page, settings, docs).

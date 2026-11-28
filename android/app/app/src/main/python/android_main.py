@@ -17,6 +17,8 @@ def start(files_dir: str, web_dir: str, device_name: str) -> None:
         "NEXORA_DATABASE_PATH": os.path.join(files_dir, "data", "nexora.db"),
         "NEXORA_FRONTEND_DIST": web_dir,
         "NEXORA_CLOUD_API_URL": "https://nexora-cloud.nexora-cloud.workers.dev",
+        # LinkBridge (computer-to-computer section) needs desktop-only libraries; phones use the nearby mesh instead
+        "NEXORA_LINKBRIDGE_ENABLED": "false",
     })
     os.environ.setdefault("NEXORA_LOG_LEVEL", "INFO")
     import uvicorn

@@ -9,6 +9,8 @@ os.environ.setdefault("NEXORA_TCP_PORT", "0")
 os.environ.setdefault("NEXORA_UDP_PORT", "0")
 os.environ.setdefault("NEXORA_UDP_BROADCAST_ADDR", "127.0.0.1")
 os.environ.setdefault("NEXORA_REQUIRE_PAIRING", "false")
+os.environ.setdefault("NEXORA_LINKBRIDGE_PEER_PORT", "0")
+os.environ.setdefault("NEXORA_LINKBRIDGE_UDP_PORT", "0")
 
 
 @pytest.fixture

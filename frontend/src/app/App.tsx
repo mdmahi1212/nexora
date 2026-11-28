@@ -1,4 +1,4 @@
-import { lazy, useEffect } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Spinner } from "@/components/ui";
 import { AuthScreen } from "@/features/auth/AuthScreen";
@@ -25,6 +25,7 @@ const EventPage = lazy(() => import("@/features/social/events/EventsPage").then(
 const MarketPage = lazy(() => import("@/features/social/market/MarketPage"));
 const ListingPage = lazy(() => import("@/features/social/market/MarketPage").then((m) => ({ default: m.ListingPage })));
 const VideosPage = lazy(() => import("@/features/social/videos/VideosPage"));
+const LinkBridgeLayout = lazy(() => import("@/features/linkbridge/LinkBridgeLayout"));
 const InviteAcceptPage = lazy(() => import("@/features/social/communities/InviteAcceptPage"));
 
 function SocialOnly({ children }: { children: React.ReactNode }) {
@@ -71,6 +72,7 @@ export function App() {
           <Route path="/marketplace" element={social(<MarketPage />, false)} />
           <Route path="/marketplace/:id" element={social(<ListingPage />)} />
           <Route path="/videos" element={social(<VideosPage />, false)} />
+          <Route path="/linkbridge/*" element={<Suspense fallback={<Spinner label="Loading…" />}><LinkBridgeLayout /></Suspense>} />
           <Route path="/diagnostics" element={<ScrollPage rail={false}><DiagnosticsPage /></ScrollPage>} />
           <Route path="/settings" element={<ScrollPage rail={false}><SettingsPage /></ScrollPage>} />
           <Route path="*" element={<Navigate to="/" replace />} />
