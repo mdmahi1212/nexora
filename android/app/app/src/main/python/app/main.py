@@ -35,6 +35,9 @@ from .udp.discovery import Discovery
 from .ws_adapter import handle_local_ws
 
 settings = get_settings()
+from .linkbridge.config import enabled_from_env as _lb_enabled  # noqa: E402 (no heavy imports)
+
+LINKBRIDGE_ENABLED = _lb_enabled()
 logging.basicConfig(level=settings.log_level.upper(), format="%(asctime)s %(levelname)-5s %(name)s: %(message)s")
 log = logging.getLogger("nexora.gateway")
 
@@ -109,6 +112,23 @@ async def lifespan(app: FastAPI):
     app.state.files = files
     app.state.mesh = mesh
     await mesh.start()
+    app.state.linkbridge = app.state.linkbridge_guard = None
+    if LINKBRIDGE_ENABLED:
+        # LinkBridge: separate P2P section (own ports 8768/8769, own tables, own API). Failure never stops NEXORA.
+        from .linkbridge.config import LbConfig
+        from .linkbridge.security import Guard, load_or_create_token
+        from .linkbridge.service import LinkBridge
+
+        origins = [f"http://localhost:{settings.http_port}", f"http://127.0.0.1:{settings.http_port}", *[o.strip() for o in settings.cors_origins.split(",") if o.strip()]]
+        lbc = LbConfig.from_env(settings.data_dir, settings.gateway_name, origins, settings.cloud_api_url)
+        try:
+            lbs = LinkBridge(lbc)
+            await lbs.start()
+            app.state.linkbridge = lbs
+            app.state.linkbridge_guard = Guard(load_or_create_token(lbc.data_dir), origins)
+        except Exception as e:  # noqa: BLE001 — LinkBridge must never take NEXORA down with it
+            app.state.linkbridge_error = f"LinkBridge failed to start: {e}"
+            log.error("LinkBridge failed to start: %s", e)
     app.state.gateway_id, app.state.started = gid, time.time()
     ip = lan_ip()
     app.state.lan_url = f"http://{ip}:{settings.http_port}"
@@ -121,6 +141,8 @@ async def lifespan(app: FastAPI):
     try:
         yield
     finally:
+        if app.state.linkbridge:
+            await app.state.linkbridge.stop()
         await mesh.stop()
         await discovery.stop()
         await broker.stop()
@@ -392,6 +414,12 @@ async def sync_now(body: SyncIn, user: LocalUser, request: Request):
 @app.get("/api/local/sync/status")
 async def sync_status(user: LocalUser, request: Request):
     return {"pending": await request.app.state.db.count_pending_sync(user["id"])}
+
+
+if LINKBRIDGE_ENABLED:
+    from .linkbridge.router import router as _lb_router
+
+    app.include_router(_lb_router)
 
 
 # ---------- WebSocket → TCP adapter ----------

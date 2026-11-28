@@ -19,6 +19,14 @@ University computer-networking project. Not production-ready. Messages are **not
 
 Live: frontend https://nexora-beta-dun.vercel.app · API https://nexora-cloud.nexora-cloud.workers.dev
 
+## Apps & sections
+* **NEXORA app** (`release/windows/NEXORA.exe`, `release/android/NEXORA.apk`): zero setup. **Auto / Online / Offline** switch: online uses the
+  cloud, offline goes device to device over UDP discovery + TCP (nearby people on the same Wi-Fi or hotspot). Guide: `release/INSTALL.md`.
+* **LinkBridge** (desktop only, menu → LinkBridge): pair your computers (Ed25519 identities, 6-digit SAS), TLS 1.3 links on the LAN,
+  P2P chat, file/folder transfer with resume, folder sync, and internet paths (signaling → STUN → UDP hole punch → QUIC, else an
+  end-to-end encrypted relay). Docs: `docs/linkbridge/`. Status and test results: `PROGRESS.md` → *LinkBridge final report*.
+* **Offline mesh** between gateways: `docs/OFFLINE_MESH.md`. **Social platform**: `docs/SOCIAL_API.md`. **Deploy**: `DEPLOYMENT.md`.
+
 ## Quick start (Windows PowerShell)
 
 ```powershell
