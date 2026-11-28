@@ -25,6 +25,7 @@ export { UserInbox } from "./do/UserInbox";
 export { LbSignalRoom } from "./linkbridge/LbSignalRoom";
 export { LbRelaySession } from "./linkbridge/LbRelaySession";
 import linkbridge from "./linkbridge/routes";
+import { nearby } from "./routes/social/nearby";
 
 const app = new Hono<AppEnv>();
 
@@ -121,6 +122,7 @@ app.route("/api/events", events);
 app.route("/api/marketplace", market);
 app.route("/api/polls", polls);
 app.route("/api/collections", collections);
+app.route("/api/nearby", nearby);
 app.route("/api", graph);
 app.route("/api", interactions);
 

@@ -262,6 +262,31 @@ async def users(user: LocalUser, request: Request):
     return {"users": [{**u, "online": u["id"] in online} for u in await request.app.state.db.list_users() if u["id"] != user["id"]]}
 
 
+@app.get("/api/local/nearby")
+async def nearby_people(user: LocalUser, request: Request):
+    """People Near Me (LAN): everyone reachable device-to-device right now.
+
+    - devices linked over the mesh (UDP discovery + TCP link), with that link's measured round-trip time;
+    - in gateway mode, other people connected to this same gateway.
+    """
+    st = request.app.state
+    out: dict[str, dict] = {}
+    for link in list(st.mesh.links.values()):
+        for uid in list(link.users):
+            if uid == user["id"]:
+                continue
+            u = await st.db.get_user(uid)
+            if u:
+                out[uid] = {"user": {k: u.get(k) for k in ("id", "display_name", "username", "cloud_linked")}, "device": link.name,
+                            "rtt_ms": round(link.rtt_ms, 1) if link.rtt_ms is not None else None, "since": int(link.since * 1000), "via": "lan"}
+    for uid in st.broker.local_user_ids():
+        if uid != user["id"] and uid not in out and (u := await st.db.get_user(uid)):
+            out[uid] = {"user": {k: u.get(k) for k in ("id", "display_name", "username", "cloud_linked")}, "device": settings.gateway_name,
+                        "rtt_ms": None, "since": None, "via": "this-gateway"}
+    return {"people": sorted(out.values(), key=lambda p: (p["rtt_ms"] is None, p["rtt_ms"] or 0)),
+            "me": {"device": settings.gateway_name, "mode": settings.mode, "linked_devices": len(st.mesh.links)}}
+
+
 class ConversationIn(BaseModel):
     member_ids: list[str] = Field(min_length=1, max_length=50)
     id: str | None = Field(default=None, max_length=64)

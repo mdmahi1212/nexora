@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Activity, Bell, Cable, Download, Bookmark, CalendarDays, Film, ShoppingBag, ChevronsLeft, ChevronsRight, Compass, Home, Menu, MessageCircle, Plus, Search, Settings, User, Users, X } from "lucide-react";
+import { Activity, Bell, Cable, Download, Radar, Bookmark, CalendarDays, Film, ShoppingBag, ChevronsLeft, ChevronsRight, Compass, Home, Menu, MessageCircle, Plus, Search, Settings, User, Users, X } from "lucide-react";
 import { Spinner, cx } from "@/components/ui";
 import { APP_NAME } from "@/lib/config";
 import { cloudEnabled } from "@/lib/cloudApi";
@@ -89,6 +89,7 @@ function useNav(): NavItem[] {
   return [
     { to: "/", label: "Home", icon: Home, social: true },
     { to: "/messages", label: "Messages", icon: MessageCircle, badge: unreadChats },
+    { to: "/nearby", label: "People Near Me", icon: Radar },
     { to: "/discover", label: "Discover", icon: Compass, social: true },
     { to: "/search", label: "Search", icon: Search, social: true },
     { to: "/communities", label: "Communities", icon: Users, social: true },

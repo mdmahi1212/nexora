@@ -26,7 +26,9 @@ export function installMotion(): void {
       if (reduced.matches || !finePointer.matches) return;
       const target = (e.target as Element | null)?.closest?.(SELECTOR) as HTMLElement | null;
       // big containers (chat panes, layouts) shouldn't tilt — only card-sized things
-      const el = target && target.offsetWidth * target.offsetHeight < 700 * 520 && !target.closest("[data-no-tilt]") ? target : null;
+      // never tilt a card that hosts an open overlay/dialog: a transform would trap the position:fixed overlay inside the card
+      const hostsOverlay = !!target?.querySelector(".fixed, [role=dialog]");
+      const el = target && !hostsOverlay && target.offsetWidth * target.offsetHeight < 700 * 520 && !target.closest("[data-no-tilt]") ? target : null;
       if (active && active !== el) reset(active);
       active = el;
       if (!el) return;
@@ -50,5 +52,7 @@ export function installMotion(): void {
     { passive: true },
   );
   document.addEventListener("pointerleave", () => active && reset(active));
+  // a click may open a dialog inside the tilted card: flatten it immediately
+  document.addEventListener("click", () => active && (reset(active), (active = null)), true);
   window.addEventListener("blur", () => active && reset(active));
 }

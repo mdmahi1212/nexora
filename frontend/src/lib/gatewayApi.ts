@@ -107,6 +107,9 @@ export const gatewayApi = {
   testFile: () => requestJson<any>(url("/diagnostics/test/file"), { method: "POST", timeoutMs: 30_000 }),
   me: () => requestJson<{ user: User }>(url("/api/local/me"), { token: localToken }),
   users: () => requestJson<{ users: User[] }>(url("/api/local/users"), { token: localToken }),
+  nearby: () =>
+    requestJson<{ people: { user: User; device: string; rtt_ms: number | null; since: number | null; via: "lan" | "this-gateway" }[]; me: { device: string; mode: string; linked_devices: number } }>(
+      url("/api/local/nearby"), { token: localToken, timeoutMs: 4000 }),
   conversations: async (people: Map<string, User>): Promise<Conversation[]> => {
     const r = await requestJson<{ conversations: RawConv[] }>(url("/api/local/conversations"), { token: localToken });
     return r.conversations.map((c) => toConversation(c, people));

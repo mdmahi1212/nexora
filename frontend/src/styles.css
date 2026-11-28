@@ -5,7 +5,7 @@
    cream canvas, sage navigation card, terracotta/peach accents, espresso text and active chips. */
 @theme {
   --color-bg: #f6eadb8c; /* translucent so panels let the gradient canvas through */
-  --color-surface: #fff8efd9; /* translucent → glass over the animated gradient canvas */
+  --color-surface: #fff8efe6; /* translucent → glass over the animated gradient canvas */
   --color-elevated: #f2e3d1;
   --color-primary: #d0683a;
   --color-secondary: #4f8062;
@@ -80,7 +80,10 @@ body::after {
 }
 
 /* ---------- glass + depth on every surface ---------- */
-.bg-surface {
+/* Frosted blur only where it's safe: backdrop-filter (like transform) turns an element into the containing block
+   for position:fixed descendants, which would trap pop-ups/modals inside a card. So: opt-in class, never on
+   generic surfaces that may hold a dialog. */
+.glass {
   -webkit-backdrop-filter: blur(16px) saturate(1.25);
   backdrop-filter: blur(16px) saturate(1.25);
 }
@@ -146,13 +149,13 @@ select:focus {
 }
 
 /* ---------- 3D tilt + light that follows the pointer (wired in lib/motion.ts) ---------- */
+/* transform ONLY while hovered: any transform makes the card the containing block of position:fixed children
+   (dialogs), so at rest a card must have no transform at all */
 .tilt-3d {
-  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--lift, 0));
   transition: transform 0.35s var(--ease-out), box-shadow 0.35s var(--ease-out);
-  transform-style: preserve-3d;
-  will-change: transform;
 }
 .tilt-3d.is-tilting {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--lift, 0));
   transition: transform 0.08s linear, box-shadow 0.3s var(--ease-out);
   box-shadow: var(--shadow-lift);
 }
@@ -214,6 +217,11 @@ main li:nth-child(n + 8), .stagger > *:nth-child(n + 8) { animation-delay: 0.28s
     translate: 0 0;
     scale: 1;
   }
+}
+@keyframes pop {
+  0% { opacity: 0; scale: 0.2; }
+  70% { opacity: 1; scale: 1.15; }
+  100% { scale: 1; }
 }
 @keyframes float {
   0%, 100% { transform: translateY(0) rotate(0deg); }

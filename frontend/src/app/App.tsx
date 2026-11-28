@@ -25,6 +25,7 @@ const EventPage = lazy(() => import("@/features/social/events/EventsPage").then(
 const MarketPage = lazy(() => import("@/features/social/market/MarketPage"));
 const ListingPage = lazy(() => import("@/features/social/market/MarketPage").then((m) => ({ default: m.ListingPage })));
 const VideosPage = lazy(() => import("@/features/social/videos/VideosPage"));
+const NearbyPage = lazy(() => import("@/features/nearby/NearbyPage"));
 const DownloadPage = lazy(() => import("@/features/download/DownloadPage"));
 const LinkBridgeLayout = lazy(() => import("@/features/linkbridge/LinkBridgeLayout"));
 const InviteAcceptPage = lazy(() => import("@/features/social/communities/InviteAcceptPage"));
@@ -83,6 +84,7 @@ export function App() {
           <Route path="/marketplace" element={social(<MarketPage />, false)} />
           <Route path="/marketplace/:id" element={social(<ListingPage />)} />
           <Route path="/videos" element={social(<VideosPage />, false)} />
+          <Route path="/nearby" element={<ScrollPage rail={false}><NearbyPage /></ScrollPage>} />
           <Route path="/linkbridge/*" element={<Suspense fallback={<Spinner label="Loading…" />}><LinkBridgeLayout /></Suspense>} />
           <Route path="/diagnostics" element={<ScrollPage rail={false}><DiagnosticsPage /></ScrollPage>} />
           <Route path="/settings" element={<ScrollPage rail={false}><SettingsPage /></ScrollPage>} />

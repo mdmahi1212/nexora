@@ -50,6 +50,7 @@ export const cloudApi = {
   refresh: (refresh_token: string) =>
     requestJson<Omit<AuthResult, "user">>(CLOUD_API + "/api/auth/refresh", {
       method: "POST",
+      timeoutMs: 6000, // startup waits on this: a slow/unreachable cloud must not hold the splash screen for long
       body: JSON.stringify({ refresh_token }),
     }),
   logout: (refresh_token: string) =>

@@ -255,3 +255,14 @@ async def test_peer_mode_only_members_get_messages(gws):
     await asyncio.sleep(0.5)
     assert not await c.db.get_conversation(cid) and not await c.db.get_message(mid), "non-member device must not get it"
     await ca.close(); await cb.close()
+
+
+async def test_nearby_lists_people_on_linked_devices(gws):
+    """People Near Me (LAN) data: users homed on linked peer devices show up with the link's RTT."""
+    a, b = await gws("A", peer=True), await gws("B", peer=True)
+    alice, _ = await a.user("Alice")
+    bob, _ = await b.user("Bob")
+    await a.mesh.dial("127.0.0.1", b.broker.port)
+    assert await until(lambda: bob in a.mesh.links[b.gid].users if b.gid in a.mesh.links else False)
+    await a.mesh.ping_all()
+    assert await until(lambda: a.mesh.links[b.gid].rtt_ms is not None)
