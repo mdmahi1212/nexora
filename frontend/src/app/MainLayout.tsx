@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Activity, Bell, Cable, Bookmark, CalendarDays, Film, ShoppingBag, ChevronsLeft, ChevronsRight, Compass, Home, Menu, MessageCircle, Plus, Search, Settings, User, Users, X } from "lucide-react";
+import { Activity, Bell, Cable, Download, Bookmark, CalendarDays, Film, ShoppingBag, ChevronsLeft, ChevronsRight, Compass, Home, Menu, MessageCircle, Plus, Search, Settings, User, Users, X } from "lucide-react";
 import { Spinner, cx } from "@/components/ui";
 import { APP_NAME } from "@/lib/config";
 import { cloudEnabled } from "@/lib/cloudApi";
@@ -42,8 +42,10 @@ const MODES: { id: NetMode; label: string; hint: string }[] = [
 /** The user's choice of how to communicate: Auto / Online / Offline. */
 export function NetModeSwitch({ className }: { className?: string }) {
   const mode = useNet((s) => s.mode);
+  const onWeb = !useSession((s) => s.gateway);
   return (
-    <div role="radiogroup" aria-label="Connection mode" className={cx("flex rounded-2xl bg-white/45 p-1 text-xs font-semibold shadow-inner", className)} data-testid="net-mode">
+    <div className={className}>
+    <div role="radiogroup" aria-label="Connection mode" className="flex rounded-2xl bg-white/45 p-1 text-xs font-semibold shadow-inner" data-testid="net-mode">
       {MODES.map((m) => (
         <button
           key={m.id}
@@ -56,6 +58,12 @@ export function NetModeSwitch({ className }: { className?: string }) {
           {m.label}
         </button>
       ))}
+    </div>
+    {onWeb && mode === "offline" && (
+      <Link to="/download" className="mt-1 block rounded-xl bg-white/50 px-2 py-1.5 text-center text-[11px] font-semibold text-sage-deep hover:bg-white/70">
+        Offline needs the app — get it ↓
+      </Link>
+    )}
     </div>
   );
 }
@@ -74,6 +82,7 @@ interface NavItem {
 }
 
 function useNav(): NavItem[] {
+  const onWeb = !useSession((s) => s.gateway); // no NEXORA gateway behind this page → it's the website
   const unreadChats = useUnreadChats();
   const unread = useSocialLive((s) => s.unread);
   const username = useSession((s) => s.cloudUser?.username);
@@ -92,6 +101,7 @@ function useNav(): NavItem[] {
     { to: "/settings", label: "Settings", icon: Settings },
     { to: "/diagnostics", label: "Diagnostics", icon: Activity },
     { to: "/linkbridge", label: "LinkBridge", icon: Cable },
+    ...(onWeb ? [{ to: "/download", label: "Get the app", icon: Download }] : []),
   ];
 }
 

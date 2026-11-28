@@ -25,6 +25,7 @@ const EventPage = lazy(() => import("@/features/social/events/EventsPage").then(
 const MarketPage = lazy(() => import("@/features/social/market/MarketPage"));
 const ListingPage = lazy(() => import("@/features/social/market/MarketPage").then((m) => ({ default: m.ListingPage })));
 const VideosPage = lazy(() => import("@/features/social/videos/VideosPage"));
+const DownloadPage = lazy(() => import("@/features/download/DownloadPage"));
 const LinkBridgeLayout = lazy(() => import("@/features/linkbridge/LinkBridgeLayout"));
 const InviteAcceptPage = lazy(() => import("@/features/social/communities/InviteAcceptPage"));
 
@@ -47,12 +48,22 @@ export function App() {
       </div>
     );
   }
-  if (status !== "ready") return <BrowserRouter><AuthScreen /></BrowserRouter>;
+  const download = <Suspense fallback={<Spinner label="Loading…" />}><DownloadPage /></Suspense>;
+  if (status !== "ready")
+    return (
+      <BrowserRouter>
+        <Routes>
+          <Route path="/download" element={download} />
+          <Route path="*" element={<AuthScreen />} />
+        </Routes>
+      </BrowserRouter>
+    );
 
   const social = (el: React.ReactNode, rail = true) => <SocialOnly><ScrollPage rail={rail}>{el}</ScrollPage></SocialOnly>;
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/download" element={download} />
         <Route element={<MainLayout />}>
           <Route path="/" element={social(<HomeFeed />)} />
           <Route path="/messages" element={<AppShell />} />

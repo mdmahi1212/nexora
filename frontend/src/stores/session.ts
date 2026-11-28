@@ -52,9 +52,12 @@ async function doRefresh(): Promise<string | null> {
   }
 }
 
+/** Single-flight: every caller (bootstrap, API 401 retries, sockets) shares one refresh request. */
+const refreshOnce = () => (refreshing ??= doRefresh().finally(() => (refreshing = null)));
+
 setTokenProvider({
   getAccess: () => useSession.getState().access,
-  refresh: () => (refreshing ??= doRefresh().finally(() => (refreshing = null))),
+  refresh: refreshOnce,
 });
 
 /** Create (or restore) the gateway session. Linked to the cloud account when we have a cloud token. */
@@ -98,6 +101,7 @@ export const useSession = create<SessionState>((set, get) => ({
   pairedGatewayName: null,
 
   bootstrap: async () => {
+    try {
     // A scanned pairing QR opens  http://<gateway>/#pair=<base64url JSON {gateway_id,url,v,token,exp}>
     const m = window.location.hash.match(/#pair=([A-Za-z0-9_-]+)/);
     if (m) {
@@ -126,7 +130,7 @@ export const useSession = create<SessionState>((set, get) => ({
     }
 
     if (cloudEnabled()) {
-      const access = await doRefresh();
+      const access = await refreshOnce();
       if (access) {
         try {
           const { user } = await cloudApi.me();
@@ -140,7 +144,10 @@ export const useSession = create<SessionState>((set, get) => ({
         // refresh failed for network reasons → we are offline but still "signed in"
       }
     }
-    set({ status: get().cloudUser || get().localUser ? "ready" : "signed_out" });
+    } finally {
+      // never leave the app stuck on "Starting NEXORA…": whatever failed, show sign-in or the app
+      set({ status: get().cloudUser || get().localUser ? "ready" : "signed_out" });
+    }
   },
 
   loginCloud: async (username, password) => {

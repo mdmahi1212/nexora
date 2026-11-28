@@ -3,6 +3,8 @@ import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom"
 import { Activity as ActivityIcon, ArrowLeftRight, Cable, FolderSync as FolderSyncIcon, Network as NetworkIcon, Settings as SettingsIcon, LayoutDashboard, MessageSquare, MonitorSmartphone } from "lucide-react";
 import { ErrorState, Spinner, cx } from "@/components/ui";
 import { startLb, stopLb, useLb } from "./stores/connections";
+import { useSession } from "@/stores/session";
+import { InstallPrompt } from "@/features/download/InstallPrompt";
 import { StatePill } from "./components/bits";
 import Overview from "./pages/Overview";
 import Devices from "./pages/Devices";
@@ -36,6 +38,14 @@ export default function LinkBridgeLayout() {
   const best = peers.find((p) => p.connection.state?.startsWith("CONNECTED"))?.connection;
 
   if (phase === "loading") return <div className="flex h-full items-center justify-center"><Spinner label="Opening LinkBridge…" /></div>;
+  if (phase === "unavailable" && (reason === "web" || !useSession.getState().gateway))
+    return (
+      <div className="mx-auto max-w-3xl space-y-4 p-6" data-testid="lb-unavailable">
+        <h1 className="text-3xl font-bold tracking-tight">LinkBridge</h1>
+        <p className="text-muted">Connect your own computers directly — encrypted chat, file and folder transfer, folder sync — on your network or across the internet.</p>
+        <InstallPrompt feature="LinkBridge" />
+      </div>
+    );
   if (phase === "unavailable")
     return (
       <div className="mx-auto max-w-lg p-8 text-center" data-testid="lb-unavailable">

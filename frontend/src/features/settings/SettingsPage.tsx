@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { InstallPrompt } from "@/features/download/InstallPrompt";
 import { Link } from "react-router-dom";
 import { ArrowLeft, LogOut, MonitorSmartphone, QrCode, Settings, Smartphone, Trash2 } from "lucide-react";
 import { Avatar, Button, ErrorState, Input, Spinner, cx } from "@/components/ui";
@@ -55,9 +56,7 @@ export function SettingsPage() {
           {gateway && localUser && <PairAPhone />}
           {gateway && localUser && <DeviceList />}
           {!gateway && (
-            <section className="rounded-2xl border border-line bg-surface p-4 text-sm text-muted">
-              No local gateway is reachable from this page, so LAN mode and devices are unavailable here.
-            </section>
+            <InstallPrompt feature="Offline, LAN mode and nearby devices" />
           )}
         </div>
       </div>

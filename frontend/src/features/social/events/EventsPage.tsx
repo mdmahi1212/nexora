@@ -90,7 +90,17 @@ function CreateEvent({ onClose }: { onClose: () => void }) {
         <Input label="Title" name="title" required minLength={3} maxLength={120} />
         <label className="block text-sm"><span className="mb-1 block text-xs text-muted">Description</span><textarea name="description" rows={3} maxLength={5000} className="w-full resize-none rounded-xl border border-line bg-bg p-3" /></label>
         <div className="grid grid-cols-2 gap-2">
-          <label className="text-sm"><span className="mb-1 block text-xs text-muted">Starts</span><input name="start" type="datetime-local" required className={sel} /></label>
+          <label className="text-sm"><span className="mb-1 block text-xs text-muted">Starts</span><input name="start" type="datetime-local" required className={sel} onChange={(e) => {
+            // convenience: fill/shift the end to start + 2 h when it is empty or not after the start
+            const end = e.currentTarget.form?.elements.namedItem("end") as HTMLInputElement | null;
+            if (!end || !e.currentTarget.value) return;
+            if (!end.value || end.value <= e.currentTarget.value) {
+              const d = new Date(e.currentTarget.value);
+              d.setHours(d.getHours() + 2);
+              const pad = (n: number) => String(n).padStart(2, "0");
+              end.value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+            }
+          }} /></label>
           <label className="text-sm"><span className="mb-1 block text-xs text-muted">Ends</span><input name="end" type="datetime-local" required className={sel} /></label>
         </div>
         <label className="block text-sm"><span className="mb-1 block text-xs text-muted">Time zone (IANA)</span><input name="tz" defaultValue={tz} required className={sel} /></label>

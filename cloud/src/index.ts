@@ -36,7 +36,7 @@ app.use("/api/*", async (c, next) => {
   return cors({
     origin: (origin) => (allowed.includes(origin) || LAN_GATEWAY_ORIGIN.test(origin) ? origin : null),
     allowHeaders: ["Authorization", "Content-Type"],
-    allowMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     maxAge: 600,
   })(c, next);
 });

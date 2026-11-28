@@ -208,6 +208,8 @@ class LinkBridge:
             self.links.pop(did, None)
             await old.close("replaced by a better path" if r_new > r_old else "replaced by a newer link")
         self.links[did] = link
+        if link.peer_name:  # keep the stored name current (e.g. the other PC was renamed)
+            await self.store.run("UPDATE lb_trusted_peers SET name=? WHERE device_id=? AND name!=?", (link.peer_name, did, link.peer_name))
         st = self.cm.get(did)
         st.dialing = False
         label = getattr(link, "path_label", None) or "TLS/TCP (LAN)"

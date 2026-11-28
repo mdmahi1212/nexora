@@ -45,6 +45,69 @@ def open_window(url: str) -> None:
     webbrowser.open(url)
 
 
+def running_instance(port: int) -> bool:
+    """Is a NEXORA already answering on this port? (then we just reopen its window)"""
+    import json
+    import urllib.request
+
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health", timeout=1.5) as r:
+            return json.loads(r.read()).get("service") == "nexora-gateway"
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def tcp_port_free(port: int, host: str = "0.0.0.0") -> bool:
+    import socket
+
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        s.bind((host, port))
+        return True
+    except OSError:
+        return False
+    finally:
+        s.close()
+
+
+def any_free_port() -> int:
+    import socket
+
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    s.bind(("0.0.0.0", 0))
+    p = s.getsockname()[1]
+    s.close()
+    return p
+
+
+def ensure_start_menu_shortcut() -> None:
+    """Make NEXORA findable in Windows search: a Start-menu shortcut to this exe (refreshed if the exe moved)."""
+    if not FROZEN or sys.platform != "win32":
+        return
+    import subprocess
+
+    lnk = Path(os.environ.get("APPDATA", "")) / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "NEXORA.lnk"
+    marker = HOME / "data" / "shortcut.txt"
+    if lnk.exists() and marker.exists() and marker.read_text(encoding="utf-8").strip() == sys.executable:
+        return
+    ps = (
+        "$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:NX_LNK);"
+        "$s.TargetPath=$env:NX_EXE;$s.WorkingDirectory=$env:NX_DIR;$s.IconLocation=$env:NX_EXE+',0';"
+        "$s.Description='NEXORA - chat online or offline';$s.Save()"
+    )
+    env = {**os.environ, "NX_LNK": str(lnk), "NX_EXE": sys.executable, "NX_DIR": str(HOME)}
+    try:
+        lnk.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], env=env, capture_output=True, timeout=20,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        if lnk.exists():
+            marker.parent.mkdir(parents=True, exist_ok=True)
+            marker.write_text(sys.executable, encoding="utf-8")
+            print("Added NEXORA to the Start menu (search for NEXORA).")
+    except Exception:  # noqa: BLE001 — a missing shortcut must never stop the app
+        pass
+
+
 def main() -> None:
     os.chdir(HOME)  # .env and data/ live next to the program
     env = HOME / ".env"
@@ -58,13 +121,35 @@ def main() -> None:
     from app.config import get_settings
 
     s = get_settings()
+    show_window = "--no-browser" not in sys.argv and os.environ.get("TERMUX_VERSION") is None
+    # Single instance: NEXORA already running (e.g. its window was closed) → just bring the app window back.
+    if running_instance(s.http_port):
+        print("NEXORA is already running — opening it.")
+        if show_window:
+            open_window(f"http://127.0.0.1:{s.http_port}")
+            time.sleep(1.5)
+        return
+    # A TCP port taken by another program → use a free one instead of crashing (UDP ports can be shared).
+    moved = []
+    for key, port, host in (("NEXORA_HTTP_PORT", s.http_port, "127.0.0.1" if s.peer_mode else s.host), ("NEXORA_TCP_PORT", s.tcp_port, "0.0.0.0"),
+                            ("NEXORA_LINKBRIDGE_PEER_PORT", int(os.environ.get("NEXORA_LINKBRIDGE_PEER_PORT", "8768") or 8768), "0.0.0.0")):
+        if port and not tcp_port_free(port, host):
+            new = any_free_port()
+            os.environ[key] = str(new)
+            moved.append(f"{port}→{new}")
+    if moved:
+        print(f"Some ports were busy (used by another program); using {', '.join(moved)} instead.")
+        get_settings.cache_clear()
+        s = get_settings()
+    threading.Thread(target=ensure_start_menu_shortcut, daemon=True).start()
     import uvicorn
 
     from app.main import app
 
-    if "--no-browser" not in sys.argv and os.environ.get("TERMUX_VERSION") is None:
+    if show_window:
         threading.Thread(target=lambda: (time.sleep(2.5), open_window(f"http://127.0.0.1:{s.http_port}")), daemon=True).start()
-    print(f"NEXORA Gateway starting — phones on this Wi-Fi open the URL printed below. Close this window to stop.")
+    print("NEXORA is starting. Keep this window open while you use NEXORA - closing it stops NEXORA.")
+    print("Closed the app window? Start NEXORA again (Start menu or the exe) and it reopens.")
     # peer mode (the app): the UI API is private to this device; TCP/UDP still listen on the network
     uvicorn.run(app, host="127.0.0.1" if s.peer_mode else s.host, port=s.http_port, log_level=s.log_level.lower())
 

@@ -23,6 +23,8 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
     token = null; // gateway restarted → new token
     return call(path, init);
   }
+  if (!(r.headers.get("content-type") || "").includes("application/json"))
+    throw new LbUnavailable("web"); // the website (or anything without a NEXORA gateway) answered with a page, not the LinkBridge API
   if (r.status === 503) throw new LbUnavailable((await r.json().catch(() => ({})))?.detail || "LinkBridge is not running.");
   if (!r.ok) throw new Error(`${r.status} ${(await r.text()).slice(0, 200)}`);
   return r.json() as Promise<T>;

@@ -20,3 +20,6 @@ android/app/build
 android/app/app/build
 android/app/local.properties
 release/android/*.apk
+
+# installers copied in for the website download page (published, not committed)
+frontend/public/downloads/

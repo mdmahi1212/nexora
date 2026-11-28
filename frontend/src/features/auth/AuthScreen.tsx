@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { InstallPrompt } from "@/features/download/InstallPrompt";
 import { Cloud, Router, ShieldCheck, Wifi } from "lucide-react";
 import { Button, Input, cx } from "@/components/ui";
 import { useSession } from "@/stores/session";
@@ -64,10 +65,14 @@ export function AuthScreen() {
         </div>
 
         <div className="mb-4 flex flex-wrap justify-center gap-2 text-xs">
-          <span className={cx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1", gateway ? "bg-secondary/15 text-secondary" : "bg-elevated text-muted")}>
-            <Router className="h-3.5 w-3.5" />
-            {gateway ? `Gateway: ${gateway.gateway_name}` : "No local gateway on this page"}
-          </span>
+          {gateway ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary/15 px-2.5 py-1 text-secondary">
+              <Router className="h-3.5 w-3.5" />
+              {`Nearby network: ${gateway.gateway_name}`}
+            </span>
+          ) : (
+            <InstallPrompt compact feature="Offline & LAN" />
+          )}
           <span className={cx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1", hasCloud ? "bg-primary/15 text-primary" : "bg-elevated text-muted")}>
             <Cloud className="h-3.5 w-3.5" />
             {hasCloud ? "Cloud available" : "Cloud not configured"}
@@ -137,10 +142,7 @@ export function AuthScreen() {
         )}
 
         {!hasCloud && !gateway && (
-          <div className="rounded-2xl border border-line bg-surface p-5 text-sm text-muted">
-            Neither the cloud API nor a local gateway is reachable from this page. Start the gateway and open{" "}
-            <code className="text-text">http://&lt;LAN-IP&gt;:8765</code>.
-          </div>
+          <InstallPrompt feature="Offline & LAN features" />
         )}
       </div>
     </div>

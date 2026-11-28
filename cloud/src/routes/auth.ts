@@ -83,14 +83,18 @@ auth.post("/refresh", async (c) => {
   if (isResponse(body)) return body;
   const hash = await sha256Hex(body.refresh_token);
   const row = await c.env.DB.prepare(
-    `SELECT rt.id, rt.user_id, rt.device_id, rt.expires_at, rt.revoked_at, u.username
+    `SELECT rt.id, rt.user_id, rt.device_id, rt.expires_at, rt.revoked_at, rt.rotated_at, u.username
        FROM refresh_tokens rt JOIN users u ON u.id = rt.user_id WHERE rt.token_hash = ?`,
   )
     .bind(hash)
-    .first<{ id: string; user_id: string; device_id: string | null; expires_at: number; revoked_at: number | null; username: string }>();
-  if (!row || row.revoked_at || row.expires_at < Date.now()) return c.json({ error: "invalid_refresh_token" }, 401);
+    .first<{ id: string; user_id: string; device_id: string | null; expires_at: number; revoked_at: number | null; rotated_at: number | null; username: string }>();
+  const now = Date.now();
+  // A token rotated < 60 s ago may be presented once more by a concurrent refresh (second tab, reload mid-refresh):
+  // honour it instead of logging the user out. Tokens revoked by logout (no rotated_at) are never accepted.
+  const inGrace = !!row?.rotated_at && now - row.rotated_at < 60_000;
+  if (!row || (row.revoked_at && !inGrace) || row.expires_at < now) return c.json({ error: "invalid_refresh_token" }, 401);
   // Rotate: revoke old, issue new.
-  await c.env.DB.prepare("UPDATE refresh_tokens SET revoked_at = ? WHERE id = ?").bind(Date.now(), row.id).run();
+  if (!row.revoked_at) await c.env.DB.prepare("UPDATE refresh_tokens SET revoked_at = ?, rotated_at = ? WHERE id = ?").bind(now, now, row.id).run();
   const tokens = await issueTokens(c.env, { id: row.user_id, username: row.username }, row.device_id ?? undefined);
   return c.json(tokens);
 });

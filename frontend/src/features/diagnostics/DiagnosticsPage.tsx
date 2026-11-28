@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { InstallPrompt } from "@/features/download/InstallPrompt";
 import { Link } from "react-router-dom";
 import { Activity, ArrowLeft, CheckCircle2, Loader2, Play, XCircle } from "lucide-react";
 import { Button, cx } from "@/components/ui";
@@ -164,9 +165,7 @@ export function DiagnosticsPage() {
 
       <div className="flex-1 overflow-y-auto p-3 sm:p-5">
         {!hasGateway && (
-          <div className="mb-4 rounded-xl border border-warn/30 bg-warn/10 p-3 text-sm text-warn">
-            Local mode unavailable from this origin. Open <code className="text-text">http://&lt;LAN-IP&gt;:8765</code> on the same network as the gateway.
-          </div>
+          <InstallPrompt feature="Offline & LAN diagnostics" className="mb-4" />
         )}
 
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

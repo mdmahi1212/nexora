@@ -120,7 +120,11 @@ async def lifespan(app: FastAPI):
         from .linkbridge.service import LinkBridge
 
         origins = [f"http://localhost:{settings.http_port}", f"http://127.0.0.1:{settings.http_port}", *[o.strip() for o in settings.cors_origins.split(",") if o.strip()]]
-        lbc = LbConfig.from_env(settings.data_dir, settings.gateway_name, origins, settings.cloud_api_url)
+        import socket as _socket
+
+        # name devices after the computer ("Mahi-Laptop"), not the generic app name, so two PCs are easy to tell apart
+        lb_name = settings.gateway_name if settings.gateway_name not in ("NEXORA", "NEXORA-Gateway") else (_socket.gethostname() or "NEXORA device")
+        lbc = LbConfig.from_env(settings.data_dir, lb_name, origins, settings.cloud_api_url)
         try:
             lbs = LinkBridge(lbc)
             await lbs.start()
