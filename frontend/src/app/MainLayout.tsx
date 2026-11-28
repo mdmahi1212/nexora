@@ -4,7 +4,8 @@ import { Activity, Bell, Bookmark, CalendarDays, Film, ShoppingBag, ChevronsLeft
 import { Spinner, cx } from "@/components/ui";
 import { APP_NAME } from "@/lib/config";
 import { cloudEnabled } from "@/lib/cloudApi";
-import { startChat, stopChat, useNet } from "@/network/chatService";
+import { setNetMode, startChat, stopChat, useNet } from "@/network/chatService";
+import type { NetMode } from "@/network/NetworkManager";
 import { startSocialLive, stopSocialLive, useSocialLive } from "@/services/social/live";
 import { useChat } from "@/stores/chat";
 import { myId, useSession } from "@/stores/session";
@@ -29,6 +30,33 @@ export function NetPill({ className }: { className?: string }) {
     <Link to="/diagnostics" title="Network route (open diagnostics)" className={cx("inline-flex min-h-11 items-center", className)} data-testid="net-pill">
       <span className={cx("inline-flex h-7 items-center rounded-full px-2.5 text-[11px] font-semibold tracking-wide", tone)}>{label}</span>
     </Link>
+  );
+}
+
+const MODES: { id: NetMode; label: string; hint: string }[] = [
+  { id: "auto", label: "Auto", hint: "Use the internet when available, nearby devices when not" },
+  { id: "online", label: "Online", hint: "Internet only (cloud)" },
+  { id: "offline", label: "Offline", hint: "Nearby devices only, no internet (same Wi-Fi or hotspot)" },
+];
+
+/** The user's choice of how to communicate: Auto / Online / Offline. */
+export function NetModeSwitch({ className }: { className?: string }) {
+  const mode = useNet((s) => s.mode);
+  return (
+    <div role="radiogroup" aria-label="Connection mode" className={cx("flex rounded-xl bg-elevated p-1 text-xs font-semibold", className)} data-testid="net-mode">
+      {MODES.map((m) => (
+        <button
+          key={m.id}
+          role="radio"
+          aria-checked={mode === m.id}
+          title={m.hint}
+          onClick={() => setNetMode(m.id)}
+          className={cx("min-h-9 flex-1 rounded-lg px-2 transition-colors", mode === m.id ? "bg-surface text-primary shadow-sm" : "text-muted hover:text-fg")}
+        >
+          {m.label}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -95,6 +123,7 @@ function Sidebar() {
           </li>
         ))}
       </ul>
+      {!collapsed && <NetModeSwitch className="mx-3 mt-2" />}
       <div className="flex items-center gap-2 border-t border-line p-3">
         {!collapsed && <NetPill />}
         <button aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} onClick={() => (setCollapsed(!collapsed), localStorage.setItem("nav:collapsed", collapsed ? "0" : "1"))} className="ml-auto flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-elevated">
@@ -162,6 +191,7 @@ function Drawer({ onClose }: { onClose: () => void }) {
           <span className="flex-1 font-bold">{APP_NAME}</span>
           <button aria-label="Close menu" onClick={onClose} className="flex h-11 w-11 items-center justify-center rounded-xl hover:bg-elevated"><X className="h-5 w-5" /></button>
         </div>
+        <NetModeSwitch className="mx-1 mb-2" />
         {items.map((i) => (
           <NavLink key={i.label} to={i.to} end={i.to === "/"} onClick={onClose} className={({ isActive }) => cx("flex h-12 items-center gap-3 rounded-xl px-3 text-sm", isActive ? "bg-elevated" : "hover:bg-elevated/60")}>
             <i.icon className="h-5 w-5" /> {i.label}

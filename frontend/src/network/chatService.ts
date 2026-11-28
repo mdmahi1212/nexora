@@ -19,7 +19,7 @@ import type { Conversation, Message, User } from "@/types";
 import { CloudTransport } from "./CloudTransport";
 import { resumeTransfers } from "./fileTransfer";
 import { LocalTransport, type LocalState } from "./LocalTransport";
-import { NetworkManager, type NetState, type RouteChoice, type RouteContext, type RouteDecision } from "./NetworkManager";
+import { type NetMode, NetworkManager, type NetState, type RouteChoice, type RouteContext, type RouteDecision } from "./NetworkManager";
 
 interface NetUI {
   state: NetState;
@@ -38,6 +38,25 @@ interface NetUI {
   gatewayPending: number;
   lastSync: (SyncReport & { at: number }) | null;
   version: number;
+  mode: NetMode;
+}
+
+const MODE_KEY = "nexora.netMode";
+function savedMode(): NetMode {
+  const m = localStorage.getItem(MODE_KEY);
+  return m === "online" || m === "offline" ? m : "auto";
+}
+
+/** Switch between Auto / Online (cloud only) / Offline (nearby devices only). Queued messages wait for an allowed route. */
+export function setNetMode(mode: NetMode) {
+  localStorage.setItem(MODE_KEY, mode);
+  useNet.setState({ mode });
+  if (!nm) return;
+  nm.inputs.mode = mode;
+  publish();
+  void flushOutbox();
+  void refreshConversations();
+  void maybeSync();
 }
 
 export const useNet = create<NetUI>(() => ({
@@ -57,6 +76,7 @@ export const useNet = create<NetUI>(() => ({
   gatewayPending: 0,
   lastSync: null,
   version: 0,
+  mode: savedMode(),
 }));
 
 let local: LocalTransport | null = null;
@@ -103,7 +123,7 @@ export async function startChat() {
   const s = useSession.getState();
   const hasLocal = !!(s.localToken && s.gateway);
   const hasCloud = !!(s.cloudUser && cloudEnabled());
-  nm = new NetworkManager({ hasLocal, hasCloud, localSocketReady: false, syncing: false, lastRoute: null });
+  nm = new NetworkManager({ hasLocal, hasCloud, localSocketReady: false, syncing: false, lastRoute: null, mode: savedMode() });
 
   if (hasLocal) {
     local = new LocalTransport(s.localToken!, {
@@ -227,7 +247,8 @@ export async function refreshConversations(showSpinner = false) {
   const s = useSession.getState();
   if (showSpinner) chat().setList({ listLoading: true, listError: null });
   const errors: string[] = [];
-  const gatewayUp = !!(s.localToken && s.gateway) && nm?.local.value !== false;
+  const mode = useNet.getState().mode;
+  const gatewayUp = mode !== "online" && !!(s.localToken && s.gateway) && nm?.local.value !== false;
   await Promise.all([
     (async () => {
       if (!gatewayUp) return;
@@ -239,7 +260,7 @@ export async function refreshConversations(showSpinner = false) {
       }
     })(),
     (async () => {
-      if (!s.cloudUser || !cloudEnabled()) return;
+      if (mode === "offline" || !s.cloudUser || !cloudEnabled()) return;
       try {
         cloudList = await cloudApi.conversations();
         for (const c of cloudList.slice(0, 25)) cloud?.ensure(c.id);

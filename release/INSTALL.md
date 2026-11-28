@@ -4,6 +4,9 @@
 Put it in its own folder and double-click it. The app window opens. Sign in when online, or just type a name when offline.
 Everyone else on the same Wi-Fi or hotspot who runs the app appears automatically, and chats go device to device with
 **no internet, no gateway, no keys**. Allow it on **Private networks** when Windows Firewall asks.
+**Choose how to connect** with the switch in the menu (bottom-left on PC, ☰ on phones):
+**Auto** uses the internet when it's there and nearby devices when it isn't · **Online** uses the internet (cloud) only ·
+**Offline** uses nearby devices only (same Wi-Fi or hotspot, no internet used). Messages that can't go out in the chosen mode wait and are sent when it allows.
 (Advanced: `NEXORA_MODE=gateway` in `.env` brings back the old shared-hub mode below.) 
 **Android: `android/NEXORA.apk`** (Android 7+, 64-bit phones). Copy it to the phone, open it and allow "install unknown apps".
 It runs the same node on the phone: nearby NEXORA phones and PCs link automatically, with no internet needed. Keep the app open,

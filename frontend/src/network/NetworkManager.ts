@@ -83,7 +83,11 @@ export function backoffDelay(failures: number, min = 1000, max = 30_000): number
   return Math.min(max, min * 2 ** (failures - 1));
 }
 
+/** The user's choice: auto = pick the best route; online = internet/cloud only; offline = nearby devices only. */
+export type NetMode = "auto" | "online" | "offline";
+
 export interface NMInputs {
+  mode?: NetMode;
   hasLocal: boolean; // a gateway session exists in this browser
   hasCloud: boolean; // signed in to the cloud
   localSocketReady: boolean;
@@ -101,10 +105,10 @@ export class NetworkManager {
   constructor(public inputs: NMInputs) {}
 
   get localUsable() {
-    return this.inputs.hasLocal && this.local.healthy && this.inputs.localSocketReady;
+    return this.inputs.mode !== "online" && this.inputs.hasLocal && this.local.healthy && this.inputs.localSocketReady;
   }
   get cloudUsable() {
-    return this.inputs.hasCloud && this.cloud.healthy;
+    return this.inputs.mode !== "offline" && this.inputs.hasCloud && this.cloud.healthy;
   }
 
   recordLocal(ok: boolean, latency: number | null = null, at?: number) {
@@ -127,7 +131,7 @@ export class NetworkManager {
     if ((hasLocal && this.local.value === null) || (hasCloud && this.cloud.value === null)) return "INITIALIZING";
     if (syncing) return "SYNCING";
     if (this.localUsable) return lastRoute === "LOCAL" ? "LOCAL_ACTIVE" : this.cloudUsable && lastRoute === "CLOUD" ? "CLOUD_ACTIVE" : "LOCAL_READY";
-    if (hasLocal && this.local.healthy && !this.inputs.localSocketReady) return "CHECKING_LOCAL";
+    if (this.inputs.mode !== "online" && hasLocal && this.local.healthy && !this.inputs.localSocketReady) return "CHECKING_LOCAL";
     if (this.cloudUsable) return "CLOUD_ACTIVE";
     return "OFFLINE";
   }

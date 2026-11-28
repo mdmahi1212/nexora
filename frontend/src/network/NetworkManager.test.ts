@@ -117,3 +117,25 @@ describe("route selection", () => {
     expect(m.choose(ctx({ onCloud: false, recipientsOnLocal: false })).route).toBe("LOCAL");
   });
 });
+
+describe("user-chosen mode", () => {
+  const ctx = { conversationId: "c", onLocal: true, onCloud: true, recipientsOnLocal: true };
+  function both(mode: "auto" | "online" | "offline") {
+    const nm = new NetworkManager({ hasLocal: true, hasCloud: true, localSocketReady: true, syncing: false, lastRoute: null, mode });
+    nm.recordLocal(true);
+    nm.recordCloud(true);
+    return nm;
+  }
+  it("auto prefers nearby when everyone is on the LAN", () => expect(both("auto").evaluate(ctx).route).toBe("LOCAL"));
+  it("online never uses the LAN", () => {
+    const nm = both("online");
+    expect(nm.evaluate(ctx).route).toBe("CLOUD");
+    expect(nm.state()).toBe("CLOUD_ACTIVE");
+  });
+  it("offline never uses the cloud; cloud-only chats wait in the outbox", () => {
+    const nm = both("offline");
+    expect(nm.evaluate({ ...ctx, recipientsOnLocal: false }).route).toBe("LOCAL");
+    expect(nm.evaluate({ ...ctx, onLocal: false }).route).toBe("QUEUE");
+    expect(nm.cloudUsable).toBe(false);
+  });
+});
