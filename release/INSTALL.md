@@ -1,5 +1,8 @@
 # Installing NEXORA
 
+**One design everywhere:** the website, `NEXORA.exe`, `NEXORA.apk` and the Termux kit ship the *identical* web build
+(same hashed files), so every place looks and behaves the same.
+
 ## NEW: the NEXORA app (zero setup) — `windows/NEXORA.exe`
 Put it in its own folder and double-click it. The app window opens. Sign in when online, or just type a name when offline.
 Everyone else on the same Wi-Fi or hotspot who runs the app appears automatically, and chats go device to device with
@@ -23,8 +26,9 @@ run and tested on a PC; it has **not been run on a real phone yet**.*
 - On the same Wi-Fi (works with **no internet**): open `http://<gateway-IP>:8765`, or scan the QR the gateway prints.
 - Anywhere with internet: https://nexora-beta-dun.vercel.app
 
-## Windows gateway — `windows/NEXORA-Gateway.exe` (22 MB, nothing else needed)
-1. Copy `NEXORA-Gateway.exe` into its own folder, e.g. `C:\NEXORA\`.
+## Windows as a shared gateway — the same `windows/NEXORA.exe`
+Set `NEXORA_MODE=gateway` and `NEXORA_REQUIRE_PAIRING=true` in the `.env` next to the exe (created on first run), then restart it.
+1. Copy `NEXORA.exe` into its own folder, e.g. `C:\NEXORA\`.
 2. Double-click it. Windows SmartScreen may warn about an unsigned app: choose **More info → Run anyway**.
 3. When Windows Firewall asks, tick **Private networks** and click **Allow**. Without this, phones can't connect.
 4. A console window shows the LAN address (`http://192.168.x.x:8765`), a pairing **QR** and an 8-character code. Your browser opens the app.

@@ -1,6 +1,6 @@
 // NEXORA app-shell service worker. Caches only the static shell; API, WebSocket,
 // diagnostics and file downloads always go to the network (never served stale).
-const CACHE = "nexora-shell-v1";
+const CACHE = "nexora-shell-v2"; // bump on redesigns: old cached shell files are deleted on activate
 const SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (e) => {
