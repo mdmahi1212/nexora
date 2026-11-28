@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { NavLink, Navigate, Route, Routes } from "react-router-dom";
-import { Activity as ActivityIcon, ArrowLeftRight, Cable, FolderSync as FolderSyncIcon, LayoutDashboard, MessageSquare, MonitorSmartphone } from "lucide-react";
+import { Activity as ActivityIcon, ArrowLeftRight, Cable, FolderSync as FolderSyncIcon, Network as NetworkIcon, Settings as SettingsIcon, LayoutDashboard, MessageSquare, MonitorSmartphone } from "lucide-react";
 import { ErrorState, Spinner, cx } from "@/components/ui";
 import { startLb, stopLb, useLb } from "./stores/connections";
 import { StatePill } from "./components/bits";
@@ -10,6 +10,8 @@ import ActivityPage from "./pages/Activity";
 import Messages from "./pages/Messages";
 import Transfers from "./pages/Transfers";
 import FolderSync from "./pages/FolderSync";
+import NetworkPage from "./pages/Network";
+import SettingsPage from "./pages/Settings";
 
 const SUB = [
   { to: "overview", label: "Overview", icon: LayoutDashboard },
@@ -17,7 +19,9 @@ const SUB = [
   { to: "messages", label: "Messages", icon: MessageSquare },
   { to: "transfers", label: "File Transfer", icon: ArrowLeftRight },
   { to: "sync", label: "Folder Sync", icon: FolderSyncIcon },
+  { to: "network", label: "Network", icon: NetworkIcon },
   { to: "activity", label: "Activity", icon: ActivityIcon },
+  { to: "settings", label: "Settings", icon: SettingsIcon },
 ];
 
 /** LinkBridge: an app inside the app — its own sub-navigation, store and status pill. */
@@ -75,7 +79,9 @@ export default function LinkBridgeLayout() {
             <Route path="messages" element={<Messages />} />
             <Route path="transfers" element={<Transfers />} />
             <Route path="sync" element={<FolderSync />} />
+            <Route path="network" element={<NetworkPage />} />
             <Route path="activity" element={<ActivityPage />} />
+            <Route path="settings" element={<SettingsPage />} />
             <Route path="*" element={<Navigate to="overview" replace />} />
           </Routes>
         </div>

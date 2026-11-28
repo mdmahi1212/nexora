@@ -1,5 +1,5 @@
 import { gatewayBase } from "@/lib/gatewayApi";
-import type { AuditEvent, LbConversation, LbMessage, LbPeer, LbStatus, LbTransfer, PairRequest, SyncConflict, SyncFolder } from "../types";
+import type { AuditEvent, LbConversation, LbMessage, LbPeer, LbStatus, LbTransfer, PairRequest, SyncConflict, SyncFolder, NetworkInfo, NatInfo, PeerTestResult, PathInfo, LbSettings } from "../types";
 
 /** LinkBridge API (loopback-only on the gateway). The control token comes from /session and lives in memory only. */
 let token: string | null = null;
@@ -82,5 +82,14 @@ export const lbApi = {
   conflicts: (id: string) => call<{ conflicts: SyncConflict[] }>(`/sync/folders/${id}/conflicts`).then((r) => r.conflicts),
   resolve: (cid: string, keep: "mine" | "theirs" | "both") => post(`/sync/conflicts/${cid}/resolve`, { keep }),
   history: (id: string, path: string) => call<{ versions: { file: string; size: number; saved: number }[] }>(`/sync/folders/${id}/history?path=${encodeURIComponent(path)}`).then((r) => r.versions),
+  network: () => call<NetworkInfo>("/network"),
+  natCheck: () => post<NatInfo>("/network/nat-check"),
+  peerTests: (id: string, throughput: boolean, seconds = 5) => post<PeerTestResult>(`/peers/${id}/tests?throughput=${throughput}&seconds=${seconds}`),
+  path: (id: string) => call<PathInfo>(`/peers/${id}/path`),
+  connectInternet: (id: string) => post<{ ok: boolean; state: string; error?: string; attempt?: PathInfo["last_attempt"] }>(`/peers/${id}/connect-internet`),
+  relayStats: () => call<{ relay_mode: string; stats: { device_id: string; name: string; day?: string; bytes?: Record<string, number>; cap?: number; error?: string }[] }>("/relay/stats"),
+  settings: () => call<{ settings: LbSettings; identity: { device_id: string; fingerprint: string } }>("/settings"),
+  saveSettings: (patch: Partial<LbSettings>) => call<{ ok: boolean; restart_required: string[] }>("/settings", { method: "PUT", body: JSON.stringify(patch) }),
+  regenerateIdentity: () => post<{ ok: boolean; fingerprint?: string; error?: string }>("/settings/regenerate-identity", { confirm: "UNPAIR-EVERYONE" }),
   audit: (kind = "", limit = 200) => call<{ events: AuditEvent[] }>(`/audit?kind=${encodeURIComponent(kind)}&limit=${limit}`).then((r) => r.events),
 };

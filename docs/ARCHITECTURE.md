@@ -141,3 +141,12 @@ The social features are cloud-only (Worker + D1 + Durable Objects, plus R2 when 
 * **Events:** stored as UTC ISO plus an IANA time zone. The browser converts wall-clock time to UTC (`frontend/src/lib/tz.ts`, DST-safe). The API offers `.ics` export and a Google Calendar link, and puts overflow on a waitlist that gets promoted automatically when a seat frees up.
 * **Marketplace:** has no payments. A permanent safety banner is shown, and "Message seller" opens a DM containing a listing card.
 * **Polls:** single-choice voting replaces the user's vote inside one D1 batch. Anonymous polls never return voter IDs.
+
+## LinkBridge (computer ↔ computer P2P section)
+A separate section inside NEXORA (`gateway/app/linkbridge/`, `frontend/src/features/linkbridge/`, `cloud/src/linkbridge/`, `relay/`).
+* It has its own ports (TCP 8768 for TLS peer links, UDP 8769 for signed discovery), its own SQLite file (`data/linkbridge/linkbridge.db`, `lb_*` tables) and its own API (`/api/linkbridge/*`, loopback only plus a token).
+* **Identity.** An Ed25519 device key and a self-signed certificate. The device id is derived from the key.
+* **Links.** LAN TLS 1.3 with certificate pinning and mutual auth. Internet links use the signaling DO (`LbSignalRoom`), then STUN, hole punching and QUIC on the punched socket, with a direct TCP attempt in parallel. The fallback is a relay (`LbRelaySession` DO, or the self-hosted `relay/`) with an X25519/ChaCha20-Poly1305 E2E channel.
+* **Features.** P2P messaging, a transfer manager (resume, per-chunk and per-file SHA-256), folder sync (watchdog, version vectors, keep-both conflicts), network diagnostics and an audit log.
+* Its messages and files never touch D1 or R2, and NEXORA chats never use LinkBridge links.
+* Details: `docs/linkbridge/{NETWORKING,PROTOCOL,SECURITY,USER_GUIDE}.md`.

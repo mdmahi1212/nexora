@@ -122,3 +122,61 @@ export interface SyncConflict {
   from_device: string;
   created_at: number;
 }
+
+export interface NatInfo {
+  type: string;
+  note: string;
+  mappings: { server: string; mapped: string | null }[];
+  udp_ok: boolean;
+  measured_at: number;
+  took_ms: number;
+}
+
+export interface NetworkInfo {
+  measured_at: number;
+  interfaces: { name: string; up: boolean; speed_mbps: number | null; mtu: number | null; ipv4: { address: string; netmask: string }[]; ipv6: string[] }[];
+  default_gateway: { gateway: string; source: string; interface_ip?: string; interface?: string };
+  chosen_interfaces: { name: string; ip: string; broadcast: string | null }[];
+  nat: NatInfo | null;
+  signal_url: string | null;
+  relay_mode: string;
+  show_peer_ips: boolean;
+}
+
+export interface PeerTestResult {
+  device_id: string;
+  measured_at: number;
+  path: { state: string; label: string | null; rtt_ms: number | null };
+  tcp_connect: { target?: string; ms?: number | null; error?: string | null };
+  udp_probe: { target?: string; rtt_ms?: number | null; error?: string | null; note?: string };
+  packet_loss?: { sent: number; received: number; loss_pct: number; rtt_ms: { min: number; avg: number; max: number } | null };
+  throughput?: { ok: boolean; bytes?: number; seconds?: number; mb_per_s?: number; path?: string; method?: string; error?: string };
+  classification?: string;
+}
+
+export interface PathInfo {
+  device_id: string;
+  state: string;
+  kind: "TCP" | "QUIC" | "RELAY" | null;
+  label: string | null;
+  rtt_ms: number | null;
+  endpoint: string | null;
+  nat: string | null;
+  last_attempt: { at: number; steps: { step: string; ok: boolean; detail: string; ms: number }[] } | null;
+}
+
+export interface LbSettings {
+  device_name: string;
+  discovery: boolean;
+  multicast: boolean;
+  peer_port: number;
+  udp_port: number;
+  transfer_dir: string;
+  relay_mode: "off" | "worker" | "selfhosted";
+  relay_url: string;
+  bandwidth_kbps: number;
+  show_peer_ips: boolean;
+  notify_messages: boolean;
+  notify_transfers: boolean;
+  notify_pairing: boolean;
+}

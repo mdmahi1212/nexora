@@ -60,3 +60,12 @@ Setup: the gateway PC plus one phone on the same Wi-Fi. A second laptop or brows
 Scripted version: `gateway\.venv\Scripts\python scripts\mesh-demo.py http://<A>:8765 http://<B>:8765`.
 
 Reset between runs: stop the gateway, delete `gateway\data\nexora.db*`, and restart it.
+
+## LinkBridge demo (two laptops)
+1. Open **LinkBridge** on both laptops. Under Devices, each sees the other; the Network page shows the interface used.
+2. Click **Pair** on laptop A. Both show the same 6 digits; approve on B. Both now show **LAN · TLS**. Optionally show Wireshark on port 8768: a TLS handshake, no plaintext.
+3. **Messages:** chat both ways and point out *delivered* per recipient. Unplug B's Wi-Fi, send a message (*queued*), reconnect it (*delivered*).
+4. **File Transfer:** drop a large file, pause it, close NEXORA on B, start it again, resume. It continues from where it stopped, and the SHA-256 matches.
+5. **Folder Sync:** sync a folder two-way. Edit the same file on both laptops while sync is paused, then resume: a conflict copy appears, and nothing is overwritten.
+6. **Internet:** put laptop B on a phone hotspot, then click Network → **Connect via internet**. Show the steps (signaling, STUN with the NAT type, hole punch, QUIC) or the **Relayed** label, honestly, whichever happened.
+7. **Network page:** latency, 50-probe packet loss, the 10 s throughput test and the path diagram.

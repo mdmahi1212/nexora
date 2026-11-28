@@ -180,3 +180,46 @@ App.tsx route, MainLayout nav entry. `NEXORA_LINKBRIDGE_ENABLED=false` → no so
   A LinkBridge start failure is logged and never stops NEXORA. Android keeps it off (`NEXORA_LINKBRIDGE_ENABLED=false`).
 - All results are **same-host** (two agents on one PC). Not yet run on two real computers.
 - Next: Session F — Milestones 4–6 (signaling DO, STUN, hole punching, QUIC, relay + E2E, Network diagnostics page, settings, docs).
+
+### Session F — Milestones 4–6 (same-host + real Cloudflare)
+- **M4 Internet paths:** `cloud/src/linkbridge/` `LbSignalRoom` DO (Ed25519 challenge + mutual signed trust, in-memory, 10-min alarm);
+  `connectivity/` RFC 5389 STUN client, NAT classification (2 servers), host/srflx candidates, signed UDP hole punching (200 ms, 8 s, first ACK wins),
+  QUIC (aioquic, ALPN nexora/1, pinned cert) on the punched socket, parallel direct TCP; preference LAN TLS > QUIC > internet TCP > relay; LAN re-upgrade (2 sightings).
+- **M5 Relay:** `LbRelaySession` DO (64 KB/msg, 25 MB/session, 10-min idle, 200 MB/device/day) + self-hosted `relay/` (ticket HMAC from the DO, caps,
+  rate limit, backpressure, Dockerfile + docker-compose). E2E: X25519 + Ed25519 over both ephemerals + HKDF → ChaCha20-Poly1305, counters (replay rejected).
+- **M6:** Network page (interfaces, default gateway via `route print -4`/`ip route`, NAT check, TCP connect, UDP RTT, 50-probe loss, 10 s throughput over the
+  active link, error classes, path SVG, relay usage, last internet attempt steps), Settings page (persisted `settings.json`, regenerate identity), audit log,
+  `scripts/install-startup.ps1`, docs `docs/linkbridge/{NETWORKING,PROTOCOL,SECURITY,USER_GUIDE}.md`, `DEPLOYMENT.md`, ARCHITECTURE + DEMO sections.
+- Worker deployed (migration v3); `/api/linkbridge/health` → signal + relay OK. Exe rebuilt (aioquic/cryptography/psutil/watchdog); NAT check from the exe works.
+
+## LinkBridge final report
+Legend: ✅✅ tested on two real computers · ✅ tested same-host · ⚠️ built, untested · 🟡 partial · ⏸ postponed · ❌ not done
+| # | Item | Status |
+|---|---|---|
+| 1 | Two computers discover each other on a LAN | ✅ (two agents, one PC; signed broadcast/unicast; multicast joined but not separately proven) |
+| 2 | Real TLS-encrypted TCP connection | ✅ (TLS 1.3 verified; plaintext gets no reply) |
+| 3 | Messages exchanged | ✅ (1:1, groups, offline queue; UI tested) |
+| 4 | Real files transferred | ✅ (empty → 200 MB, folders; UI tested) |
+| 5 | Interrupted transfers resume | ✅ (200 MB: pause → kill receiver → restart → resume, SHA-256 match) |
+| 6 | UDP discovery independent of TCP | ✅ (UDP probes/loss work without a TCP link) |
+| 7 | Pairing, trust, revoke, block | ✅ (SAS + code/QR; UI tested) |
+| 8 | UI shows actual agent state | ✅ (WS pushes + polling; Network page shows live measurements) |
+| 9 | Internet signaling between separate networks | 🟡 signaling via the **deployed** Worker works (same-host); two separate networks not yet run |
+| 10 | Direct UDP (QUIC) attempted and verified | ✅ same-host via deployed signaling (loopback candidates); real NAT ⚠️ |
+| 11 | Direct TCP attempted | ✅ (parallel attempt; ranked below QUIC) |
+| 12 | Relay fallback implemented and tested | ✅ Worker relay via production Cloudflare (probes dropped) + self-hosted relay (relay saw only ciphertext) |
+| 13 | UI says direct vs relayed | ✅ (pill "Relayed", path diagram, state CONNECTED_RELAY) |
+| 14 | Works locally with no cloud signaling | ✅ (LAN path never touches the cloud; test_relay_down: signaling down → FAILED with reasons, LAN unaffected) |
+| 15 | Security + error-handling tests pass | ✅ (pin mismatch, replay, forged sig, version, untrusted, Host/Origin/token, path traversal, E2E tamper/replay/MITM) |
+| 16 | Folder sync with conflict handling | ✅ (keep-both conflicts, history, send-only) |
+| 17 | One section in NEXORA, can be turned off | ✅ (disabled → 404 + ports closed, tested) |
+| 18 | Rest of NEXORA unchanged | ✅ (all NEXORA tests pass; cloud 38, frontend 28, build OK) |
+
+- **Test counts (last run):** gateway 101 passed + 1 skipped-by-default (signaling test; passed against `wrangler dev` **and** the deployed Worker) — of which 48 LinkBridge;
+  relay 3; cloud 38; frontend 28; frontend build OK.
+- **NAT observed:** this PC's network classified **ENDPOINT_INDEPENDENT** (cone NAT, both STUN servers gave the same mapped port). No second network tested yet.
+- **Measured (same-host, Network page / tests):** UDP RTT 1.9 ms; loss 0 % (50/50, RTT 1.65/1.96/2.42 ms); TCP connect 0.46 ms; 200 MB resume test ≈ 9 s.
+- **Limitations:** see `docs/linkbridge/NETWORKING.md` (STUN ≠ guaranteed traversal; symmetric/CGNAT/UDP-blocked → relay; no TCP hole punching; Worker relay caps;
+  LinkBridge only on the computer running the gateway; same-host ≠ real NAT traversal). **Not production-ready**; no external security audit.
+- **Commands:** gateway `cd gateway; .venv\Scripts\python -m app.main` · Worker `cd cloud; npx wrangler deploy` · relay `docker compose up -d relay` ·
+  firewall rules + PyInstaller command in `DEPLOYMENT.md`.

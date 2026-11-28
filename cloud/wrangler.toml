@@ -29,6 +29,19 @@ new_sqlite_classes = ["ConversationRoom"]
 tag = "v2"
 new_sqlite_classes = ["UserInbox"]
 
+# LinkBridge (P2P section): signaling + Worker relay, SQLite-backed DOs (free plan)
+[[durable_objects.bindings]]
+name = "LB_SIGNAL"
+class_name = "LbSignalRoom"
+
+[[durable_objects.bindings]]
+name = "LB_RELAY"
+class_name = "LbRelaySession"
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["LbSignalRoom", "LbRelaySession"]
+
 # R2 is enabled in Session B only if the account has R2 turned on.
 # [[r2_buckets]]
 # binding = "FILES"

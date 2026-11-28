@@ -120,7 +120,7 @@ async def lifespan(app: FastAPI):
         from .linkbridge.service import LinkBridge
 
         origins = [f"http://localhost:{settings.http_port}", f"http://127.0.0.1:{settings.http_port}", *[o.strip() for o in settings.cors_origins.split(",") if o.strip()]]
-        lbc = LbConfig.from_env(settings.data_dir, settings.gateway_name, origins)
+        lbc = LbConfig.from_env(settings.data_dir, settings.gateway_name, origins, settings.cloud_api_url)
         try:
             lbs = LinkBridge(lbc)
             await lbs.start()

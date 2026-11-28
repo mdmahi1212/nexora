@@ -8,6 +8,10 @@ Everyone else on the same Wi-Fi or hotspot who runs the app appears automaticall
 **Auto** uses the internet when it's there and nearby devices when it isn't · **Online** uses the internet (cloud) only ·
 **Offline** uses nearby devices only (same Wi-Fi or hotspot, no internet used). Messages that can't go out in the chosen mode wait and are sent when it allows.
 (Advanced: `NEXORA_MODE=gateway` in `.env` brings back the old shared-hub mode below.) 
+**LinkBridge (PC ↔ PC):** in the app menu → *LinkBridge*: pair your computers (6-digit code), chat, send files/folders,
+sync folders — over the LAN, or across the internet (direct QUIC, else an encrypted relay). Allow TCP 8768 / UDP 8769 on Private
+networks. Guide: `docs/linkbridge/USER_GUIDE.md`.
+
 **Android: `android/NEXORA.apk`** (Android 7+, 64-bit phones). Copy it to the phone, open it and allow "install unknown apps".
 It runs the same node on the phone: nearby NEXORA phones and PCs link automatically, with no internet needed. Keep the app open,
 or in the background (Back = minimise), so nearby messages can arrive. *Status: the APK builds and its Python bundle was

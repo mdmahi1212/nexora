@@ -50,7 +50,7 @@ async def connection(device_id: str, request: Request):
     st = s.cm.peers.get(device_id)
     link = s.links.get(device_id)
     return {"device_id": device_id, **(st.view() if st else {"state": "UNKNOWN"}),
-            "endpoint": f"{link.remote[0]}:{link.remote[1]}" if link else None, "tls": link.writer.get_extra_info("ssl_object").version() if link else None,
+            "endpoint": f"{link.remote[0]}:{link.remote[1]}" if link else None, "tls": link.tls_version if link else None, "kind": link.kind if link else None,
             "version": link.version if link else None, "bytes_in": link.bytes_in if link else 0, "bytes_out": link.bytes_out if link else 0}
 
 
@@ -371,3 +371,118 @@ async def sync_history(fid: str, request: Request, path: str = ""):
     s = guard(request)
     f = await s.sync.folder(fid)
     return {"versions": s.sync.history(f, path) if f and path else []}
+
+
+# ---------------------------------------------------------------- network diagnostics (LinkBridge → Network)
+@router.get("/network")
+async def network(request: Request):
+    import time
+
+    from .diagnostics.route_info import default_gateway
+    from .discovery.interfaces import all_interfaces
+
+    s = guard(request)
+    return {"measured_at": int(time.time() * 1000), "interfaces": all_interfaces(), "default_gateway": default_gateway(),
+            "chosen_interfaces": s.discovery.interfaces if s.discovery else [], "nat": s.internet.nat,
+            "signal_url": s.cfg.signal_url or None, "relay_mode": s.cfg.relay_mode, "show_peer_ips": s.cfg.show_peer_ips}
+
+
+@router.post("/network/nat-check")
+async def nat_check(request: Request):
+    import socket
+
+    from .connectivity.nat import classify
+
+    s = guard(request)
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.setblocking(False)
+    sock.bind(("0.0.0.0", 0))
+    try:
+        s.internet.nat = await classify(sock)
+    finally:
+        sock.close()
+    return s.internet.nat
+
+
+@router.post("/peers/{device_id}/tests")
+async def peer_tests(device_id: str, request: Request, throughput: bool = False, seconds: float = 10.0):
+    from .diagnostics.probes import peer_tests as run
+
+    s = guard(request)
+    res = await run(s, device_id, throughput, max(2.0, min(seconds, 10.0)))
+    if not s.cfg.show_peer_ips:
+        for k in ("tcp_connect", "udp_probe"):
+            if isinstance(res.get(k), dict) and "target" in res[k]:
+                res[k]["target"] = "hidden"
+    return res
+
+
+@router.get("/peers/{device_id}/path")
+async def peer_path(device_id: str, request: Request):
+    s = guard(request)
+    link = s.links.get(device_id)
+    st = s.cm.peers.get(device_id)
+    return {"device_id": device_id, "state": st.state if st else "UNKNOWN", "kind": link.kind if link else None,
+            "label": getattr(link, "path_label", None) if link else None, "rtt_ms": round(link.rtt_ms, 2) if link and link.rtt_ms is not None else None,
+            "endpoint": (f"{link.remote[0]}:{link.remote[1]}" if s.cfg.show_peer_ips else "hidden") if link else None,
+            "nat": (s.internet.nat or {}).get("type"), "last_attempt": s.internet.last.get(device_id)}
+
+
+@router.post("/peers/{device_id}/connect-internet")
+async def connect_internet(device_id: str, request: Request):
+    s = guard(request)
+    p = await s.store.trusted(device_id)
+    if not p:
+        return {"ok": False, "error": "not a trusted device"}
+    if not s.cfg.signal_url:
+        return {"ok": False, "error": "SIGNALING_UNAVAILABLE", "detail": "no signaling URL configured"}
+    ok = await s.internet.attempt(p)
+    return {"ok": ok, "state": s.cm.get(device_id).state, "attempt": s.internet.last.get(device_id)}
+
+
+@router.get("/relay/stats")
+async def relay_stats(request: Request):
+    import httpx
+
+    from .connectivity.signaling import pair_of
+
+    s = guard(request)
+    base = s.cfg.relay_base or s.cfg.signal_url
+    out = []
+    if base:
+        async with httpx.AsyncClient(timeout=5) as c:
+            for p in await s.store.peers():
+                if p["status"] != "trusted":
+                    continue
+                try:
+                    r = await c.get(f"{base.rstrip('/')}/api/linkbridge/relay/stats", params={"pair": pair_of(s.me, p["device_id"])})
+                    out.append({"device_id": p["device_id"], "name": p["name"], **r.json()})
+                except Exception as e:  # noqa: BLE001
+                    out.append({"device_id": p["device_id"], "name": p["name"], "error": type(e).__name__})
+    return {"relay_mode": s.cfg.relay_mode, "stats": out}
+
+
+# ---------------------------------------------------------------- settings
+@router.get("/settings")
+async def get_settings_(request: Request):
+    s = guard(request)
+    return {"settings": s.settings_view(), "identity": {"device_id": s.me, "fingerprint": s.identity.fingerprint}}
+
+
+@router.put("/settings")
+async def put_settings(request: Request):
+    from fastapi import HTTPException
+
+    s = guard(request)
+    try:
+        return {"ok": True, **await s.update_settings(await _body(request))}
+    except (ValueError, TypeError) as e:
+        raise HTTPException(400, str(e)) from None
+
+
+@router.post("/settings/regenerate-identity")
+async def regenerate(request: Request):
+    s = guard(request)
+    if (await _body(request)).get("confirm") != "UNPAIR-EVERYONE":
+        return {"ok": False, "error": "confirmation required"}
+    return {"ok": True, **await s.regenerate_identity()}

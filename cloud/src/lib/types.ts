@@ -6,6 +6,10 @@ export interface Env {
   JWT_SECRET: string;
   ALLOWED_ORIGINS: string;
   FILES_CLOUD_ENABLED: string;
+  LB_SIGNAL?: DurableObjectNamespace;
+  LB_RELAY?: DurableObjectNamespace;
+  LB_RELAY_SECRET?: string;
+  LB_RELAY_URL?: string;
 }
 
 export interface AuthUser {

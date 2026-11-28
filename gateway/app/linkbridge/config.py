@@ -53,9 +53,30 @@ class LbConfig:
     share_roots: list[Path] = field(default_factory=list)  # folders the UI may send from / save into (besides received + staging)
     bandwidth_kbps: int = 0
     sync_debounce: float = 2.0
+    # internet paths (Session F)
+    signal_url: str = ""  # NEXORA cloud Worker base URL ("" = LAN only)
+    relay_mode: str = "worker"  # off | worker | selfhosted
+    relay_url: str = ""  # self-hosted relay "host:port" (else the one the signaling DO names)
+    relay_base: str = ""  # Worker relay base URL (default: signal_url)
+    stun: bool = True
+    peer_wait: float = 15.0
+    internet_retry: float = 30.0
+    loopback_candidates: bool = False  # same-host tests: add 127.0.0.1 host candidates
+    drop_probes: bool = False  # test fixture: network that drops UDP probes
+    show_peer_ips: bool = True
+    notify_messages: bool = True
+    notify_transfers: bool = True
+    notify_pairing: bool = True
+
+    def apply_overrides(self, values: dict) -> None:
+        for k, v in values.items():
+            if k == "transfer_dir":
+                self.transfer_dir = Path(v) if v else None
+            elif hasattr(self, k):
+                setattr(self, k, v)
 
     @classmethod
-    def from_env(cls, base_data_dir: Path, device_name: str, origins: list[str] | None = None) -> "LbConfig":
+    def from_env(cls, base_data_dir: Path, device_name: str, origins: list[str] | None = None, cloud_url: str = "") -> "LbConfig":
         data = Path(_env("DATA_DIR", str(base_data_dir / "linkbridge"))).resolve()
         targets = []
         for t in filter(None, (x.strip() for x in _env("DISCOVERY_TARGETS", "").split(","))):
@@ -75,6 +96,11 @@ class LbConfig:
             allowed_origins=origins or [],
             share_roots=[Path(p) for p in _env("SHARE_ROOTS", str(Path.home())).split(";") if p],
             bandwidth_kbps=int(_env("BANDWIDTH_KBPS", "0") or 0),
+            signal_url=_env("SIGNAL_URL", cloud_url),
+            relay_mode=_env("RELAY_MODE", "worker"),
+            relay_url=_env("RELAY_URL", ""),
+            stun=_bool(_env("STUN", "true")),
+            loopback_candidates=_bool(_env("LOOPBACK_CANDIDATES", "false")),
         )
 
     @property

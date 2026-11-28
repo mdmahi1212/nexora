@@ -50,8 +50,10 @@ def _auth_bytes(own_nonce: bytes, peer_nonce: bytes, cert_sha256: str) -> bytes:
 
 
 class PeerLink:
-    def __init__(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter, direction: str, server_cert_sha256: str):
+    def __init__(self, reader: asyncio.StreamReader, writer, direction: str, server_cert_sha256: str, transport_kind: str = "TCP"):
         self.reader, self.writer, self.direction = reader, writer, direction
+        self.kind = transport_kind  # TCP | QUIC | RELAY
+        self._quic_close = None
         self.server_cert_sha256 = server_cert_sha256
         self.peer_id = self.peer_name = self.peer_pub_b64 = self.version = ""
         self.trusted = False
@@ -71,7 +73,12 @@ class PeerLink:
 
     @property
     def transport_label(self) -> str:
-        return "CONNECTED_DIRECT_TCP"
+        return {"QUIC": "CONNECTED_DIRECT_QUIC", "RELAY": "CONNECTED_RELAY"}.get(self.kind, "CONNECTED_DIRECT_TCP")
+
+    @property
+    def tls_version(self) -> str | None:
+        obj = self.writer.get_extra_info("ssl_object") if self.kind == "TCP" else None
+        return obj.version() if obj else ("TLS 1.3 (QUIC)" if self.kind == "QUIC" else ("E2E ChaCha20-Poly1305" if self.kind == "RELAY" else None))
 
     async def send(self, t: LbType, payload: bytes = b"", **fields) -> None:
         if self.closed:
@@ -97,9 +104,20 @@ class PeerLink:
             if reason:
                 self.writer.write(encode(LbType.DISCONNECT, reason=reason[:200]))
             self.writer.close()
-            await asyncio.wait_for(self.writer.wait_closed(), 2)
+            if self.kind == "TCP":
+                await asyncio.wait_for(self.writer.wait_closed(), 2)
         except Exception:  # noqa: BLE001
             pass
+        if self._quic_close:
+            try:
+                self._quic_close()
+            except Exception:  # noqa: BLE001
+                pass
+        if self.kind != "TCP":  # QUIC stream / relay channel: wake our own reader loop so the link is torn down
+            try:
+                self.reader.feed_eof()
+            except Exception:  # noqa: BLE001
+                pass
 
 
 class NonceCache:
@@ -118,8 +136,8 @@ class NonceCache:
         return True
 
 
-def _hello(identity: Identity, name: str, nonce: bytes) -> dict:
-    return {"device_id": identity.device_id, "name": name, "versions": SUPPORTED, "nonce": base64.b64encode(nonce).decode(), "pub": identity.pub_b64}
+def _hello(identity: Identity, name: str, nonce: bytes, via: str = "lan") -> dict:
+    return {"device_id": identity.device_id, "name": name, "versions": SUPPORTED, "nonce": base64.b64encode(nonce).decode(), "pub": identity.pub_b64, "via": via}
 
 
 def _parse_hello(h: dict) -> tuple[str, str, bytes, str, bytes, list]:
@@ -143,12 +161,12 @@ async def _expect(link: PeerLink, t: LbType) -> tuple[dict, bytes]:
     return h, p
 
 
-async def client_handshake(link: PeerLink, identity: Identity, name: str, store, allow_untrusted: bool) -> None:
+async def client_handshake(link: PeerLink, identity: Identity, name: str, store, allow_untrusted: bool, via: str = "lan") -> None:
     """Outbound side. Raises AuthError on any failure (caller closes the link)."""
     link.my_id = link.dialer_id = identity.device_id
     nonce = os.urandom(32)
     t0 = time.perf_counter()
-    await link.send(LbType.HELLO, **_hello(identity, name, nonce))
+    await link.send(LbType.HELLO, **_hello(identity, name, nonce, via))
     h, _ = await _expect(link, LbType.HELLO)
     did, pname, pub, pub_b64, pnonce, versions = _parse_hello(h)
     if not (ver := pick_version(versions)):
@@ -181,6 +199,8 @@ async def server_handshake(link: PeerLink, identity: Identity, name: str, store,
     h, _ = await _expect(link, LbType.HELLO)
     did, pname, pub, pub_b64, pnonce, versions = _parse_hello(h)
     link.dialer_id = did
+    if h.get("via") == "internet" and link.kind == "TCP":
+        link.path_label = "TLS/TCP direct (internet)"
     if not nonces.use(pnonce):
         await link.send(LbType.ERROR, code="REPLAY", message="nonce already used")
         raise AuthError("REPLAY")
@@ -207,12 +227,12 @@ async def server_handshake(link: PeerLink, identity: Identity, name: str, store,
     link.established_at = time.time()
 
 
-async def dial(host: str, port: int, identity: Identity, name: str, store, allow_untrusted: bool = False, timeout: float = 5.0) -> PeerLink:
+async def dial(host: str, port: int, identity: Identity, name: str, store, allow_untrusted: bool = False, timeout: float = 5.0, via: str = "lan") -> PeerLink:
     reader, writer = await asyncio.wait_for(asyncio.open_connection(host, port, ssl=client_context(), server_hostname=None), timeout)
     der = writer.get_extra_info("ssl_object").getpeercert(binary_form=True)
     link = PeerLink(reader, writer, "out", hashlib.sha256(der).hexdigest())
     try:
-        await client_handshake(link, identity, name, store, allow_untrusted)
+        await client_handshake(link, identity, name, store, allow_untrusted, via)
     except (AuthError, FrameError, asyncio.TimeoutError, OSError):
         await link.close()
         raise

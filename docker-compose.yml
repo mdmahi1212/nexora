@@ -1,0 +1,13 @@
+# Self-hosted LinkBridge relay (for big files). Set LB_RELAY_SECRET to the same value as the Worker secret:
+#   npx wrangler secret put LB_RELAY_SECRET   (in cloud/)   and   LB_RELAY_URL var = "<public host>:8790"
+services:
+  relay:
+    build: ./relay
+    ports:
+      - "8790:8790"
+    environment:
+      LB_RELAY_SECRET: ${LB_RELAY_SECRET:?set LB_RELAY_SECRET}
+      LB_RELAY_MAX_SESSION_MB: "4096"
+      LB_RELAY_RATE_KBPS: "0"
+      LB_RELAY_IDLE_S: "600"
+    restart: unless-stopped

@@ -22,6 +22,9 @@ import { isMember } from "./db/queries";
 
 export { ConversationRoom } from "./do/ConversationRoom";
 export { UserInbox } from "./do/UserInbox";
+export { LbSignalRoom } from "./linkbridge/LbSignalRoom";
+export { LbRelaySession } from "./linkbridge/LbRelaySession";
+import linkbridge from "./linkbridge/routes";
 
 const app = new Hono<AppEnv>();
 
@@ -63,6 +66,7 @@ app.get("/api/health", async (c) => {
 });
 
 app.route("/api/auth", auth);
+app.route("/api/linkbridge", linkbridge); // device-key auth inside the DOs (before requireAuth)
 
 // Realtime WebSocket: ticket (60 s JWT) via query param, membership checked BEFORE upgrade.
 // Per-user realtime inbox: 60 s ticket, verified BEFORE the upgrade reaches the UserInbox DO.

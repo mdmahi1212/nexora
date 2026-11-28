@@ -48,6 +48,9 @@ class LinkBridge:
 
     # ---------------------------------------------------------------- lifecycle
     async def start(self) -> None:
+        from . import settings_store
+
+        self.cfg.apply_overrides(settings_store.load(self.cfg.data_dir))
         await self.store.open()
         self.identity = Identity.load_or_create(self.cfg.data_dir / "identity")
         from .messaging.service import Messaging
@@ -60,6 +63,13 @@ class LinkBridge:
 
         self.sync = SyncEngine(self, debounce=self.cfg.sync_debounce)
         await self.sync.start()
+        from .connectivity.internet import InternetConnector
+
+        self.internet = InternetConnector(self)
+        from .diagnostics.probes import SpeedTest
+
+        self.speed = SpeedTest(self)
+        self.lan_seen: dict[str, int] = {}
         self.server = await asyncio.start_server(self._accept, self.cfg.host, self.cfg.peer_port, ssl=server_context(self.identity))
         self.peer_port = self.server.sockets[0].getsockname()[1]
         if self.cfg.discovery:
@@ -190,18 +200,22 @@ class LinkBridge:
         did = link.peer_id
         old = self.links.get(did)
         if old and not old.closed:
-            keep_dialer = min(self.me, did)  # both sides apply the same rule → exactly one link survives
-            if old.dialer_id == keep_dialer and link.dialer_id != keep_dialer:
+            r_new, r_old = path_rank(link), path_rank(old)  # LAN TLS > QUIC direct > TCP direct (internet) > relay
+            keep_dialer = min(self.me, did)  # same rank: both sides apply the same rule → exactly one link survives
+            if r_new < r_old or (r_new == r_old and old.dialer_id == keep_dialer and link.dialer_id != keep_dialer):
                 await link.close("duplicate link")
                 return
-            await old.close("replaced by a newer link")
+            self.links.pop(did, None)
+            await old.close("replaced by a better path" if r_new > r_old else "replaced by a newer link")
         self.links[did] = link
         st = self.cm.get(did)
         st.dialing = False
-        st.set("CONNECTED_DIRECT_TCP", transport="TLS/TCP (LAN)", direct=True, setup_ms=link.setup_ms, rtt_ms=None)
+        label = getattr(link, "path_label", None) or "TLS/TCP (LAN)"
+        link.path_label = label
+        st.set(link.transport_label, transport=label, direct=link.kind != "RELAY", setup_ms=link.setup_ms, rtt_ms=None)
         if link.direction == "out" and st.endpoint:
             await self.store.seen(did, st.endpoint[0], st.endpoint[1])
-        await self.store.audit("connection.established", did, transport="TLS/TCP", direction=link.direction, setup_ms=round(link.setup_ms, 1))
+        await self.store.audit("connection.established", did, transport=label, direction=link.direction, setup_ms=round(link.setup_ms, 1))
         self.emit("connection", device_id=did, **st.view())
         for cb in self.on_link_up:
             r = cb(did)
@@ -275,12 +289,27 @@ class LinkBridge:
                 did = p["device_id"]
                 st = self.cm.get(did)
                 if did in self.links:
+                    cur = self.links[did]
+                    d = self.discovery.devices.get(did) if self.discovery else None
+                    if cur.kind != "TCP" and d:  # back on the LAN: move off QUIC/relay after 2 consecutive sightings
+                        self.lan_seen[did] = self.lan_seen.get(did, 0) + 1
+                        if self.lan_seen[did] >= 2 and not st.dialing:
+                            self.lan_seen[did] = 0
+                            st.dialing = True
+                            self._spawn(self._dial_peer(did, (d["host"], d["peer_port"]), upgrade=True))
+                    else:
+                        self.lan_seen.pop(did, None)
                     continue
                 d = self.discovery.devices.get(did) if self.discovery else None
                 ep = (d["host"], d["peer_port"]) if d else ((p["last_host"], p["last_port"]) if p["last_host"] and p["last_port"] else None)
                 st.endpoint = ep
+                if not d and self.cfg.signal_url and (not ep or st.attempts >= 2) and did not in self.internet.running and now >= st.next_try:
+                    st.next_try = now + self.cfg.internet_retry
+                    self._spawn(self.internet.attempt(p))  # not on this LAN → signaling / STUN / QUIC / relay
+                    continue
                 if not ep:
-                    st.set("OFFLINE" if st.was_connected else "DISCOVERING")
+                    if did not in self.internet.running and st.state not in ("FAILED",):
+                        st.set("OFFLINE" if st.was_connected else "DISCOVERING")
                     continue
                 if st.dialing or now < st.next_try:
                     if st.state not in ("RECONNECTING", "FAILED", "CONNECTING") and d:
@@ -291,8 +320,17 @@ class LinkBridge:
                 self._spawn(self._dial_peer(did, ep))
             await asyncio.sleep(1.0)
 
-    async def _dial_peer(self, did: str, ep: tuple[str, int]) -> None:
+    async def _dial_peer(self, did: str, ep: tuple[str, int], upgrade: bool = False) -> None:
         st = self.cm.get(did)
+        if upgrade:
+            try:
+                link = await dial(ep[0], ep[1], self.identity, self.cfg.device_name, self.store)
+                await self._register(link)
+            except Exception:  # noqa: BLE001
+                pass
+            finally:
+                st.dialing = False
+            return
         try:
             link = await dial(ep[0], ep[1], self.identity, self.cfg.device_name, self.store)
             if link.peer_id != did:
@@ -410,6 +448,47 @@ class LinkBridge:
         await self.store.audit("trust.blocked" if blocked else "trust.unblocked", did)
         self.emit("trust", device_id=did, state="blocked" if blocked else "unblocked")
 
+    # ---------------------------------------------------------------- settings
+    async def update_settings(self, patch: dict) -> dict:
+        from . import settings_store
+
+        vals = settings_store.clean(patch)
+        merged = {**settings_store.load(self.cfg.data_dir), **vals}
+        settings_store.save(self.cfg.data_dir, merged)
+        self.cfg.apply_overrides(vals)
+        if "device_name" in vals and self.discovery:
+            self.discovery.name = self.cfg.device_name
+        if "bandwidth_kbps" in vals:
+            from .transfers.ratelimit import TokenBucket
+
+            self.transfers.bucket = TokenBucket(self.cfg.bandwidth_kbps * 1024)
+        await self.store.audit("settings.changed", None, keys=sorted(vals))
+        return {"restart_required": sorted(set(vals) & settings_store.RESTART)}
+
+    def settings_view(self) -> dict:
+        from .settings_store import EDITABLE
+
+        v = {k: getattr(self.cfg, k) for k in EDITABLE if hasattr(self.cfg, k)}
+        v["transfer_dir"] = str(self.cfg.received_dir)
+        return v
+
+    async def regenerate_identity(self) -> dict:
+        """New keypair + cert. Every pairing becomes invalid (peers would see a different key), so trust is cleared."""
+        for did, link in list(self.links.items()):
+            await link.close("identity regenerated")
+        self.links.clear()
+        for p in await self.store.peers():
+            await self.store.forget(p["device_id"])
+        self.cm.peers.clear()
+        self.identity = Identity.regenerate(self.cfg.data_dir / "identity")
+        if self.server:
+            self.server.close()
+        self.server = await asyncio.start_server(self._accept, self.cfg.host, self.peer_port, ssl=server_context(self.identity))
+        if self.discovery:
+            self.discovery.id = self.identity
+        await self.store.audit("identity.regenerated", None, fingerprint=self.identity.fingerprint)
+        return {"fingerprint": self.identity.fingerprint, "device_id": self.me}
+
     # ---------------------------------------------------------------- views
     async def peers_view(self) -> list[dict]:
         out: dict[str, dict] = {}
@@ -445,6 +524,12 @@ class LinkBridge:
             "discovery": {"enabled": bool(self.discovery), "multicast": self.cfg.multicast, "interfaces": self.discovery.interfaces if self.discovery else [],
                           "stats": self.discovery.stats if self.discovery else {}},
         }
+
+
+def path_rank(link) -> int:
+    if link.kind == "TCP":
+        return 2 if "(internet)" in (getattr(link, "path_label", None) or "") else 4
+    return {"QUIC": 3, "RELAY": 1}.get(link.kind, 0)
 
 
 def fingerprint_of(pub_b64: str) -> str:
