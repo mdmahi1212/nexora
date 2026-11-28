@@ -89,7 +89,7 @@ export default function SocialSettings() {
               <div className="grid gap-1 sm:grid-cols-2">
                 {NOTIF.map(([k, l]) => (
                   <label key={k} className="flex min-h-10 items-center gap-2 text-sm">
-                    <input type="checkbox" checked={p.notification_prefs[k] !== false} onChange={(e) => void save({ notification_prefs: { ...p.notification_prefs, [k]: e.target.checked } })} className="h-4 w-4 accent-[#6C63FF]" />
+                    <input type="checkbox" checked={p.notification_prefs[k] !== false} onChange={(e) => void save({ notification_prefs: { ...p.notification_prefs, [k]: e.target.checked } })} className="h-4 w-4 accent-[#D0683A]" />
                     {l}
                   </label>
                 ))}

@@ -43,7 +43,7 @@ const MODES: { id: NetMode; label: string; hint: string }[] = [
 export function NetModeSwitch({ className }: { className?: string }) {
   const mode = useNet((s) => s.mode);
   return (
-    <div role="radiogroup" aria-label="Connection mode" className={cx("flex rounded-xl bg-elevated p-1 text-xs font-semibold", className)} data-testid="net-mode">
+    <div role="radiogroup" aria-label="Connection mode" className={cx("flex rounded-2xl bg-white/45 p-1 text-xs font-semibold shadow-inner", className)} data-testid="net-mode">
       {MODES.map((m) => (
         <button
           key={m.id}
@@ -51,7 +51,7 @@ export function NetModeSwitch({ className }: { className?: string }) {
           aria-checked={mode === m.id}
           title={m.hint}
           onClick={() => setNetMode(m.id)}
-          className={cx("min-h-9 flex-1 rounded-lg px-2 transition-colors", mode === m.id ? "bg-surface text-primary shadow-sm" : "text-muted hover:text-fg")}
+          className={cx("min-h-9 flex-1 rounded-xl px-2", mode === m.id ? "chip-active" : "text-sage-deep hover:bg-white/50")}
         >
           {m.label}
         </button>
@@ -103,35 +103,43 @@ function Sidebar() {
   const social = !!useSession((s) => s.cloudUser) && cloudEnabled();
   const items = useNav().filter((i) => social || !i.social);
   return (
-    <nav aria-label="Main" className={cx("hidden h-full shrink-0 flex-col border-r border-line bg-surface transition-[width] duration-200 motion-reduce:transition-none lg:flex", collapsed ? "w-[72px]" : "w-60")}>
-      <div className="flex h-16 items-center gap-2 px-4">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary font-black text-white">N</span>
-        {!collapsed && <span className="text-lg font-bold tracking-tight">{APP_NAME}</span>}
+    <div className={cx("hidden h-full shrink-0 p-3 pr-0 transition-[width] duration-300 motion-reduce:transition-none lg:block", collapsed ? "w-[92px]" : "w-[268px]")}>
+    <nav aria-label="Main" data-no-tilt className="grad-sage flex h-full flex-col overflow-hidden rounded-[28px] shadow-[0_20px_50px_-30px_rgb(63_97_80/0.7)]">
+      <div className="flex h-20 items-center gap-3 px-4">
+        <span className="brand-mark flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-lg font-black text-white">N</span>
+        {!collapsed && (
+          <span className="min-w-0 leading-tight">
+            <span className="block text-lg font-bold tracking-tight text-espresso">{APP_NAME}</span>
+            <span className="block truncate text-xs text-sage-deep/80">Online or offline, together</span>
+          </span>
+        )}
       </div>
-      <ul className="flex-1 space-y-0.5 overflow-y-auto px-2">
+      {!collapsed && <div className="px-5 pb-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-sage-deep/70">Connect</div>}
+      <ul className="flex-1 space-y-1 overflow-y-auto px-3">
         {items.map((i) => (
           <li key={i.label}>
             <NavLink
               to={i.to}
               end={i.to === "/"}
               title={collapsed ? i.label : undefined}
-              className={({ isActive }) => cx("relative flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors", isActive ? "bg-elevated text-text" : "text-muted hover:bg-elevated/60 hover:text-text")}
+              className={({ isActive }) => cx("group relative flex h-11 items-center gap-3 rounded-2xl px-3 text-sm font-medium", isActive ? "bg-[#fff8ef] text-espresso shadow-[0_8px_18px_-10px_rgb(58_42_32/0.45)]" : "text-sage-deep hover:translate-x-0.5 hover:bg-white/40")}
             >
-              <i.icon className="h-5 w-5 shrink-0" />
-              {!collapsed && i.label}
+              <i.icon className="h-5 w-5 shrink-0 transition-transform group-hover:scale-110" />
+              {!collapsed && <span className="flex-1">{i.label}</span>}
               {collapsed ? !!i.badge && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-danger" aria-label={`${i.badge} unread`} /> : <Badge n={i.badge} />}
             </NavLink>
           </li>
         ))}
       </ul>
       {!collapsed && <NetModeSwitch className="mx-3 mt-2" />}
-      <div className="flex items-center gap-2 border-t border-line p-3">
+      <div className="flex items-center gap-2 p-3">
         {!collapsed && <NetPill />}
-        <button aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} onClick={() => (setCollapsed(!collapsed), localStorage.setItem("nav:collapsed", collapsed ? "0" : "1"))} className="ml-auto flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-elevated">
+        <button aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} onClick={() => (setCollapsed(!collapsed), localStorage.setItem("nav:collapsed", collapsed ? "0" : "1"))} className="ml-auto flex h-9 w-9 items-center justify-center rounded-xl text-sage-deep hover:bg-white/50">
           {collapsed ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
         </button>
       </div>
     </nav>
+    </div>
   );
 }
 

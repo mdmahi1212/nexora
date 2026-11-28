@@ -50,7 +50,7 @@ export function ReportDialog({ targetType, targetId, onClose }: { targetType: st
           <legend className="mb-2 text-sm text-muted">Why are you reporting this?</legend>
           {REASONS.map(([v, l]) => (
             <label key={v} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-2 hover:bg-elevated">
-              <input type="radio" name="reason" value={v} checked={reason === v} onChange={() => setReason(v)} className="accent-[#6C63FF]" />
+              <input type="radio" name="reason" value={v} checked={reason === v} onChange={() => setReason(v)} className="accent-[#D0683A]" />
               <span className="text-sm">{l}</span>
             </label>
           ))}

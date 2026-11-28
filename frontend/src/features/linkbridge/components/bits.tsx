@@ -4,7 +4,7 @@ import { pillFor } from "../stores/connections";
 
 export function StatePill({ state, relayed }: { state?: string; relayed?: boolean }) {
   const [label, tone] = pillFor(state, relayed);
-  return <span className={cx("inline-flex h-6 items-center rounded-full px-2 text-[11px] font-semibold", tone)} data-testid="lb-state">{label}</span>;
+  return <span className={cx("inline-flex h-6 items-center whitespace-nowrap rounded-full px-2 text-[11px] font-semibold", tone)} data-testid="lb-state">{label}</span>;
 }
 
 export function Card({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {

@@ -50,7 +50,7 @@ export default function CommunityPage() {
       </div>
       <div role="tablist" className="mt-3 flex overflow-x-auto border-b border-line px-2">
         {tabs.map((t) => (
-          <button key={t} role="tab" aria-selected={current === t} onClick={() => setTab(t)} className={cx("h-12 shrink-0 px-4 text-sm font-semibold capitalize", current === t ? "text-text shadow-[inset_0_-2px_0_#6C63FF]" : "text-muted hover:text-text")}>
+          <button key={t} role="tab" aria-selected={current === t} onClick={() => setTab(t)} className={cx("h-12 shrink-0 px-4 text-sm font-semibold capitalize", current === t ? "text-text shadow-[inset_0_-2px_0_#D0683A]" : "text-muted hover:text-text")}>
             {t}
           </button>
         ))}
@@ -379,7 +379,7 @@ function Settings({ c }: { c: C }) {
           </select>
         </label>
         <label className="flex min-h-10 items-center gap-2 sm:col-span-2">
-          <input type="checkbox" defaultChecked={c.members_can_invite} onChange={(e) => void socialApi.updateCommunity(c.id, { members_can_invite: e.target.checked }).then(() => toast("Saved")).catch((x) => toast(errorText(x), "error"))} className="h-4 w-4 accent-[#6C63FF]" />
+          <input type="checkbox" defaultChecked={c.members_can_invite} onChange={(e) => void socialApi.updateCommunity(c.id, { members_can_invite: e.target.checked }).then(() => toast("Saved")).catch((x) => toast(errorText(x), "error"))} className="h-4 w-4 accent-[#D0683A]" />
           Members can create invite links
         </label>
       </div>

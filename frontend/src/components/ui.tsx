@@ -84,8 +84,11 @@ export function Avatar({ id, name, size = 40, online, src }: { id: string; name:
 
 export function Spinner({ label }: { label?: string }) {
   return (
-    <div className="flex items-center justify-center gap-2 p-6 text-sm text-muted" role="status">
-      <Loader2 className="h-5 w-5 animate-spin" />
+    <div className="flex flex-col items-center justify-center gap-3 p-6 text-sm text-muted" role="status">
+      <span className="relative flex h-10 w-10 items-center justify-center">
+        <span className="orb absolute inset-1 opacity-90" />
+        <Loader2 className="relative h-5 w-5 animate-spin text-white" />
+      </span>
       {label}
     </div>
   );
@@ -94,8 +97,13 @@ export function Spinner({ label }: { label?: string }) {
 export function EmptyState({ icon, title, body, action }: { icon: ReactNode; title: string; body?: string; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">
-      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-elevated text-primary">{icon}</div>
-      <div className="text-base font-semibold">{title}</div>
+      <div className="relative mb-1 h-20 w-20">
+        <div className="absolute inset-2 rounded-full bg-peach/40 blur-xl" />
+        <div className="relative flex h-full w-full animate-float items-center justify-center rounded-[26px] bg-gradient-to-br from-[#fff8ef] to-[#f2dcc4] text-primary shadow-[inset_0_-6px_14px_rgb(185_83_42/0.18),0_18px_30px_-16px_rgb(185_83_42/0.6)] [&_svg]:h-8 [&_svg]:w-8">
+          {icon}
+        </div>
+      </div>
+      <div className="text-lg font-semibold">{title}</div>
       {body && <p className="max-w-xs text-sm text-muted">{body}</p>}
       {action}
     </div>

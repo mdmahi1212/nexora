@@ -47,12 +47,12 @@ export default function Devices() {
         <h1 className="text-lg font-bold">Devices</h1>
         <input aria-label="Search devices" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} className="h-9 rounded-lg border border-line bg-elevated px-3 text-sm" />
         {(["all", "trusted", "nearby", "blocked"] as const).map((f) => (
-          <button key={f} onClick={() => setFilter(f)} className={cx("h-9 rounded-lg px-3 text-sm", filter === f ? "bg-elevated font-medium" : "text-muted")}>{f}</button>
+          <button key={f} onClick={() => setFilter(f)} className={cx("h-9 rounded-lg px-3 text-sm", filter === f ? "chip-active font-medium" : "text-muted")}>{f}</button>
         ))}
       </div>
       {msg && <div className="rounded-xl bg-danger/15 px-3 py-2 text-sm text-danger" role="alert">{msg}</div>}
 
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="stagger grid gap-3 md:grid-cols-2">
         {shown.map((p) => <DeviceCard key={p.device_id} p={p} act={act} />)}
         {shown.length === 0 && <p className="text-sm text-muted">No devices yet. Start NEXORA on another computer on this network, or connect by IP below.</p>}
       </div>

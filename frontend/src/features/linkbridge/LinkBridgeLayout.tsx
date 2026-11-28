@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { NavLink, Navigate, Route, Routes } from "react-router-dom";
+import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Activity as ActivityIcon, ArrowLeftRight, Cable, FolderSync as FolderSyncIcon, Network as NetworkIcon, Settings as SettingsIcon, LayoutDashboard, MessageSquare, MonitorSmartphone } from "lucide-react";
 import { ErrorState, Spinner, cx } from "@/components/ui";
 import { startLb, stopLb, useLb } from "./stores/connections";
@@ -31,6 +31,8 @@ export default function LinkBridgeLayout() {
     void startLb();
     return () => stopLb();
   }, []);
+  const loc = useLocation();
+  const here = SUB.find((s) => loc.pathname.startsWith(`/linkbridge/${s.to}`))?.label ?? "Overview";
   const best = peers.find((p) => p.connection.state?.startsWith("CONNECTED"))?.connection;
 
   if (phase === "loading") return <div className="flex h-full items-center justify-center"><Spinner label="Opening LinkBridge…" /></div>;
@@ -58,7 +60,7 @@ export default function LinkBridgeLayout() {
         <ul className="flex gap-1 overflow-x-auto p-2 lg:flex-col">
           {SUB.map((s) => (
             <li key={s.to}>
-              <NavLink to={`/linkbridge/${s.to}`} className={({ isActive }) => cx("flex h-10 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-sm", isActive ? "bg-elevated font-medium" : "text-muted hover:bg-elevated/60")}>
+              <NavLink to={`/linkbridge/${s.to}`} className={({ isActive }) => cx("flex h-10 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-sm", isActive ? "chip-active font-medium" : "text-muted hover:bg-elevated/60")}>
                 <s.icon className="h-4 w-4" /> {s.label}
               </NavLink>
             </li>
@@ -67,9 +69,14 @@ export default function LinkBridgeLayout() {
       </nav>
       <div className="min-w-0 flex-1 overflow-y-auto">
         <header className="flex items-center gap-2 border-b border-line px-4 py-2 text-xs text-muted">
-          <span className="font-semibold uppercase tracking-widest text-secondary lg:hidden">LinkBridge</span>
-          <span className={cx("h-2 w-2 rounded-full", status?.running ? "bg-secondary" : "bg-danger")} /> {status?.running ? "running" : "stopped"}
-          <span className="ml-auto">{best ? <StatePill state={best.state} relayed={best.relayed} /> : <StatePill state="OFFLINE" />}</span>
+          <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 truncate text-sm">
+            <span className="hidden sm:inline">NEXORA</span><span className="hidden opacity-50 sm:inline">›</span><span>LinkBridge</span><span className="opacity-50">›</span>
+            <b className="text-text">{here}</b>
+          </nav>
+          <span className="ml-3 hidden items-center gap-1.5 rounded-full bg-white/50 px-2 py-0.5 sm:inline-flex">
+            <span className={cx("h-2 w-2 rounded-full", status?.running ? "animate-pulse bg-secondary" : "bg-danger")} /> {status?.running ? "running" : "stopped"}
+          </span>
+          <span className="ml-auto shrink-0 whitespace-nowrap">{best ? <StatePill state={best.state} relayed={best.relayed} /> : <StatePill state="OFFLINE" />}</span>
         </header>
         <div className="mx-auto max-w-5xl p-4">
           <Routes>

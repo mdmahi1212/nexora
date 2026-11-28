@@ -17,7 +17,13 @@ export default function Overview() {
   const connected = peers.filter((p) => p.connection.state?.startsWith("CONNECTED"));
   const st = status.discovery.stats;
   return (
-    <div className="grid gap-4 md:grid-cols-2" data-testid="lb-overview">
+    <div className="stagger grid gap-4 md:grid-cols-2" data-testid="lb-overview">
+      <header className="md:col-span-2">
+        <h1 className="text-4xl font-bold tracking-tight">Overview</h1>
+        <p className="mt-1 text-sm text-muted">
+          {status.counts.trusted} paired · {status.counts.connected} connected · {status.counts.discovered} nearby · up {Math.round(status.uptime_s / 60)} min
+        </p>
+      </header>
       <Card title="This device">
         <div className="text-lg font-bold">{status.device.name}</div>
         <Fp fp={status.device.fingerprint} />
@@ -25,9 +31,9 @@ export default function Overview() {
       </Card>
       <Card title="Devices" action={<Link to="/linkbridge/devices" className="text-xs text-primary">Manage</Link>}>
         <div className="flex gap-6 text-sm">
-          <div><div className="text-2xl font-bold">{status.counts.discovered}</div><div className="text-muted">discovered</div></div>
-          <div><div className="text-2xl font-bold">{status.counts.trusted}</div><div className="text-muted">trusted</div></div>
-          <div><div className="text-2xl font-bold">{status.counts.connected}</div><div className="text-muted">connected</div></div>
+          <div><div className="text-gradient text-4xl font-extrabold">{status.counts.discovered}</div><div className="text-muted">discovered</div></div>
+          <div><div className="text-gradient text-4xl font-extrabold">{status.counts.trusted}</div><div className="text-muted">trusted</div></div>
+          <div><div className="text-gradient text-4xl font-extrabold">{status.counts.connected}</div><div className="text-muted">connected</div></div>
         </div>
         {requests.length > 0 && <Link to="/linkbridge/devices" className="mt-3 block rounded-xl bg-warn/15 px-3 py-2 text-sm text-warn">{requests.length} pairing request(s) waiting for you</Link>}
       </Card>

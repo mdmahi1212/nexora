@@ -13,7 +13,7 @@ import { UserAvatar, relTime } from "../common/bits";
 import { toast } from "../common/toast";
 
 const BG: Record<string, string> = {
-  violet: "from-[#6C63FF] to-[#3b2fd1]",
+  violet: "from-[#D0683A] to-[#3b2fd1]",
   teal: "from-[#37C6B0] to-[#127a6c]",
   sunset: "from-[#ff8a5c] to-[#d6336c]",
   night: "from-[#222833] to-[#101216]",

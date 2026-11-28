@@ -106,7 +106,7 @@ export default function Transfers() {
       {msg && <div role="alert" className="rounded-xl bg-danger/15 px-3 py-2 text-sm text-danger">{msg}</div>}
       <div className="flex gap-1">
         {(["incoming", "outgoing", "history"] as const).map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={cx("h-9 rounded-lg px-3 text-sm capitalize", tab === t ? "bg-elevated font-medium" : "text-muted")}>{t}</button>
+          <button key={t} onClick={() => setTab(t)} className={cx("h-9 rounded-lg px-3 text-sm capitalize", tab === t ? "chip-active font-medium" : "text-muted")}>{t}</button>
         ))}
       </div>
       <ul className="space-y-2">
