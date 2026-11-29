@@ -13,7 +13,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Route, WebSocketRoute
 from starlette.websockets import WebSocket, WebSocketDisconnect
 
-__all__ = ["FastAPI", "Depends", "Header", "Query", "HTTPException", "Request", "WebSocket", "WebSocketDisconnect"]
+__all__ = ["FastAPI", "APIRouter", "Depends", "Header", "Query", "HTTPException", "Request", "WebSocket", "WebSocketDisconnect"]
 
 
 class HTTPException(Exception):
@@ -177,3 +177,40 @@ class FastAPI(Starlette):
             self.router.routes.append(WebSocketRoute(path, endpoint))
             return fn
         return deco
+
+    def include_router(self, router: "APIRouter", prefix: str = "", **_: Any) -> None:
+        for kind, path, methods, fn in router._defs:
+            full = prefix + router.prefix + path
+            if kind == "ws":
+                self.websocket(full)(fn)
+            else:
+                self._route(full, methods)(fn)
+
+
+class APIRouter:
+    """Records routes; FastAPI.include_router() registers them on the app (with the prefix) in order."""
+
+    def __init__(self, prefix: str = "", **_: Any):
+        self.prefix = prefix
+        self._defs: list[tuple[str, str, list[str], Callable]] = []
+
+    def _add(self, kind: str, path: str, methods: list[str]):
+        def deco(fn):
+            self._defs.append((kind, path, methods, fn))
+            return fn
+        return deco
+
+    def get(self, path: str, **_: Any):
+        return self._add("http", path, ["GET"])
+
+    def post(self, path: str, **_: Any):
+        return self._add("http", path, ["POST"])
+
+    def delete(self, path: str, **_: Any):
+        return self._add("http", path, ["DELETE"])
+
+    def put(self, path: str, **_: Any):
+        return self._add("http", path, ["PUT"])
+
+    def websocket(self, path: str, **_: Any):
+        return self._add("ws", path, [])

@@ -1,15 +1,15 @@
 package app.nexora;
 
+import android.Manifest;
 import android.app.Activity;
-import android.content.Context;
-import android.net.wifi.WifiManager;
+import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.Manifest;
-import android.content.pm.PackageManager;
 import android.webkit.GeolocationPermissions;
+import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
@@ -17,51 +17,51 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.TextView;
 
-import com.chaquo.python.PyObject;
-import com.chaquo.python.Python;
-import com.chaquo.python.android.AndroidPlatform;
+import java.util.ArrayList;
+import java.util.List;
 
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.InputStream;
-import java.io.OutputStream;
-
-/** Zero-setup NEXORA: the phone runs its own node (UDP discovery + TCP links) and shows the app in a WebView. */
+/** NEXORA: the background service runs the node; this activity shows the app (WebView) and bridges notifications. */
 public class MainActivity extends Activity {
-    private static WifiManager.MulticastLock multicastLock;
+    static volatile boolean foreground = false;
     private WebView web;
+    private PermissionRequest pending;
     private final Handler ui = new Handler(Looper.getMainLooper());
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        if (Build.VERSION.SDK_INT >= 27) {
+            setShowWhenLocked(true); // incoming calls show over the lock screen
+            setTurnScreenOn(true);
+        }
         TextView splash = new TextView(this);
         splash.setText("Starting NEXORA…");
         splash.setTextSize(20);
         splash.setPadding(48, 200, 48, 48);
         setContentView(splash);
-
-        // Android drops incoming UDP broadcasts unless a multicast lock is held.
-        if (multicastLock == null) {
-            WifiManager wifi = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
-            multicastLock = wifi.createMulticastLock("nexora-discovery");
-            multicastLock.setReferenceCounted(false);
-            multicastLock.acquire();
-        }
-
+        askPermissions();
+        Intent svc = new Intent(this, NexoraService.class);
+        if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc); else startService(svc);
         new Thread(() -> {
-            try {
-                File webDir = new File(getFilesDir(), "web");
-                copyAssets("web", webDir);
-                if (!Python.isStarted()) Python.start(new AndroidPlatform(this));
-                PyObject node = Python.getInstance().getModule("android_main");
-                node.callAttr("start", getFilesDir().getAbsolutePath(), webDir.getAbsolutePath(), Build.MODEL);
-                for (int i = 0; i < 300 && !node.callAttr("ready").toBoolean(); i++) Thread.sleep(100);
-                ui.post(this::showApp);
-            } catch (Exception e) {
-                ui.post(() -> splash.setText("NEXORA failed to start:\n" + e));
+            for (int i = 0; i < 400 && !NexoraService.nodeReady && NexoraService.nodeError == null; i++) {
+                try { Thread.sleep(100); } catch (InterruptedException ignored) { }
             }
+            ui.post(() -> {
+                if (NexoraService.nodeError != null) splash.setText("NEXORA failed to start:\n" + NexoraService.nodeError);
+                else showApp();
+            });
         }).start();
+    }
+
+    /** First run: ask for everything NEXORA uses (each is optional; the app still works without them). */
+    private void askPermissions() {
+        if (Build.VERSION.SDK_INT < 23) return;
+        List<String> want = new ArrayList<>();
+        String[] all = Build.VERSION.SDK_INT >= 33
+                ? new String[]{Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.POST_NOTIFICATIONS}
+                : new String[]{Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA, Manifest.permission.ACCESS_FINE_LOCATION};
+        for (String p : all) if (checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) want.add(p);
+        if (!want.isEmpty()) requestPermissions(want.toArray(new String[0]), 3);
     }
 
     private void showApp() {
@@ -71,19 +71,24 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
-        web.setWebViewClient(new WebViewClient());
         s.setGeolocationEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
+        web.setWebViewClient(new WebViewClient());
+        web.addJavascriptInterface(new Bridge(), "NexoraAndroid");
         web.setWebChromeClient(new WebChromeClient() {
-            // calls / walkie-talkie / video: ask Android for mic+camera, then grant the page
             @Override
             public void onPermissionRequest(final PermissionRequest request) {
+                boolean mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+                boolean cam = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+                if (mic && cam) { request.grant(request.getResources()); return; }
                 pending = request;
                 requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA}, 1);
             }
+
             @Override
             public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
-                requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, 2);
+                if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED)
+                    requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, 2);
                 callback.invoke(origin, true, false);
             }
         });
@@ -91,7 +96,43 @@ public class MainActivity extends Activity {
         setContentView(web);
     }
 
-    private PermissionRequest pending;
+    /** window.NexoraAndroid — the web app calls this to raise system notifications. */
+    class Bridge {
+        @JavascriptInterface
+        public void notify(String kind, String title, String body, String tag) {
+            // in the foreground the app shows its own UI; calls still ring as a notification when the screen is off
+            if (foreground && !"call".equals(kind)) return;
+            NexoraService.show(MainActivity.this, kind, title, body, tag);
+        }
+
+        @JavascriptInterface
+        public void cancel(String tag) {
+            NexoraService.cancel(MainActivity.this, tag);
+        }
+
+        @JavascriptInterface
+        public boolean isForeground() {
+            return foreground;
+        }
+
+        @JavascriptInterface
+        public void requestAll() {
+            ui.post(MainActivity.this::askPermissions);
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        foreground = true;
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        foreground = false;
+        if (web != null) web.resumeTimers(); // keep the web app's sockets/timers alive in the background
+    }
 
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
@@ -106,22 +147,6 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         if (web != null && web.canGoBack()) web.goBack();
-        else moveTaskToBack(true); // keep the node running for nearby delivery
-    }
-
-    /** Copies the bundled web app out of the APK so the node can serve it. */
-    private void copyAssets(String path, File dest) throws Exception {
-        String[] list = getAssets().list(path);
-        if (list == null || list.length == 0) {
-            dest.getParentFile().mkdirs();
-            try (InputStream in = getAssets().open(path); OutputStream out = new FileOutputStream(dest)) {
-                byte[] buf = new byte[16384];
-                int n;
-                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-            }
-            return;
-        }
-        dest.mkdirs();
-        for (String name : list) copyAssets(path + "/" + name, new File(dest, name));
+        else moveTaskToBack(true); // NEXORA keeps running in the background service
     }
 }

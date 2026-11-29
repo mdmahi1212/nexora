@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { Mic, MicOff, Phone, PhoneOff, Video, VideoOff } from "lucide-react";
 import { liveSend, onLive, type LiveEvent } from "@/lib/live";
 import { toast } from "@/features/social/common/toast";
+import { cancelNotice, notifyUser } from "@/lib/native";
 
 /**
  * Voice & video calls (WebRTC). Signalling rides the live channel: on the LAN it goes device-to-device through the
@@ -131,6 +132,7 @@ export function endCall(reason = "ended", notify = true) {
 }
 
 function cleanup() {
+  cancelNotice(`call:${useCall.getState().callId}`);
   ring?.stop();
   ring = null;
   if (ringTimer) clearTimeout(ringTimer);
@@ -153,6 +155,7 @@ export function installCallHandlers() {
       queuedIce = [];
       useCall.setState({ phase: "ringing", peer: ev.from, video: !!d.video, callId: d.callId, via: ev.via });
       ring = ringtone();
+      notifyUser("call", ev.from.display_name, `Incoming ${d.video ? "video" : "voice"} call${ev.via === "lan" ? " · nearby" : ""}`, `call:${d.callId}`);
       ringTimer = setTimeout(() => useCall.getState().phase === "ringing" && endCall("missed"), 40_000);
       return;
     }

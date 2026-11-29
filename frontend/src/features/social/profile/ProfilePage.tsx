@@ -50,7 +50,9 @@ export default function ProfilePage() {
         {u.cover_url && <img src={abs(u.cover_url)!} alt="" className="h-full w-full object-cover" />}
       </div>
       <div className="px-4">
-        <div className="-mt-12 flex items-end justify-between gap-3">
+        {/* relative z-10: on phones the action buttons wrap upward over the (positioned) cover, which would otherwise
+            paint on top of them and swallow every tap on Follow / Add friend */}
+        <div className="relative z-10 -mt-12 flex items-end justify-between gap-3">
           <div className="rounded-full ring-4 ring-bg">
             <UserAvatar user={u} size={96} />
           </div>

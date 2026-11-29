@@ -53,8 +53,7 @@ export default function LinkBridgeLayout() {
         <h1 className="mb-2 text-lg font-bold">LinkBridge isn't available here</h1>
         <p className="mb-4 text-sm text-muted">{reason}</p>
         <p className="text-sm text-muted">
-          LinkBridge connects computers directly, so it runs only on a computer with the NEXORA gateway. On that computer open{" "}
-          <code className="text-text">http://localhost:8765/linkbridge</code>. Phones and the website can't use it (browsers can't open raw sockets).
+          Try closing and reopening NEXORA. If it keeps failing, the details above tell what went wrong.
         </p>
       </div>
     );

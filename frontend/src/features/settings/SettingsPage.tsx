@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { PermissionsCard } from "./PermissionsCard";
 import { InstallPrompt } from "@/features/download/InstallPrompt";
 import { Link } from "react-router-dom";
 import { ArrowLeft, LogOut, MonitorSmartphone, QrCode, Settings, Smartphone, Trash2 } from "lucide-react";
@@ -26,6 +27,7 @@ export function SettingsPage() {
       </header>
       <div className="flex-1 overflow-y-auto p-3 sm:p-5">
         <div className="mx-auto max-w-2xl space-y-4">
+          <PermissionsCard />
           {user && (
             <section className="flex items-center gap-4 rounded-2xl border border-line bg-surface p-4">
               <Avatar id={user.id} name={user.display_name} size={56} />

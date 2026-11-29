@@ -323,6 +323,13 @@ function onIncoming(cid: string, m: Message, route: "LOCAL" | "CLOUD") {
   if (route === "LOCAL") local?.ack(m.id, status);
   else cloud?.receipt(cid, m.id, status);
   if (!chat().conversations[cid]) void refreshConversations();
+  if (status !== "READ") {
+    // background / other chat: system notification (Android app: shown outside the app via the background service)
+    const conv = chat().conversations[cid];
+    const who = conv?.members.find((x) => x.id === m.sender_id)?.display_name ?? "New message";
+    const body = m.content.startsWith("🔒e2e1:") ? "🔒 Encrypted message" : m.content_type === "STICKER" ? `${m.content} Sticker` : m.content_type === "FILE" ? "📎 File" : m.content.slice(0, 140);
+    void import("@/lib/native").then((n) => n.notifyUser("message", conv?.kind === "GROUP" ? `${who} · ${conv.title ?? "Group"}` : who, body, `msg:${cid}`));
+  }
 }
 
 // ---------------------------------------------------------------- history

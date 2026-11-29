@@ -19,8 +19,10 @@ live.post("/send", async (c) => {
   const me = c.get("user");
   if (JSON.stringify(b.data ?? null).length > 60_000) return c.json({ error: "payload_too_large" }, 413);
   if (!(await rateLimit(c.env.DB, `live:${me.id}`, 3000, 60 * 60_000))) return c.json({ error: "rate_limited" }, 429);
+  // Bind the recipient id as a literal column expression: blockedBetween() inserts bCol twice, so passing q.p(...)
+  // there yields 4 placeholders for 3 binds (D1 error → 500 "internal_error" on every call/game/wave).
   const q = new Q();
-  const blocked = await c.env.DB.prepare(`SELECT ${blockedBetween(q, me.id, q.p(b.to))} AS b`).bind(...q.binds).first<{ b: number }>();
+  const blocked = await c.env.DB.prepare(`SELECT ${blockedBetween(q, me.id, "t.id")} AS b FROM (SELECT ? AS id) t`).bind(...q.binds, b.to).first<{ b: number }>();
   if (blocked?.b) return c.json({ error: "not_found" }, 404);
   const u = await c.env.DB.prepare("SELECT display_name FROM users WHERE id = ?").bind(me.id).first<{ display_name: string }>();
   await pushInbox(c.env, b.to, { type: "live", from: { id: me.id, display_name: u?.display_name ?? me.username }, kind: b.kind, data: b.data ?? null, at: Date.now(), via: "cloud" });
