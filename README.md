@@ -1,4 +1,6 @@
-# NEXORA — hybrid LAN + cloud messenger
+![Nexora — Connect · Share · Belong](frontend/public/brand/banner.jpg)
+
+# Nexora — hybrid LAN + cloud messenger
 
 One chat UI that sends messages over the **local network** (a Python gateway with a real TCP
 broker and real UDP discovery) when people are on the same Wi-Fi, and over **Cloudflare**

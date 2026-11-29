@@ -47,7 +47,7 @@ export function App() {
   if (status === "loading") {
     return (
       <div className="flex h-full items-center justify-center">
-        <Spinner label="Starting NEXORA…" />
+        <Spinner label="Starting Nexora…" />
       </div>
     );
   }

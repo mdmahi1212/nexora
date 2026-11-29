@@ -37,7 +37,7 @@ public class NexoraService extends Service {
     static void channels(Context c) {
         if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = c.getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(CH_SERVICE, "NEXORA running", NotificationManager.IMPORTANCE_MIN));
+        nm.createNotificationChannel(new NotificationChannel(CH_SERVICE, "Nexora running", NotificationManager.IMPORTANCE_MIN));
         NotificationChannel msg = new NotificationChannel(CH_MSG, "Messages", NotificationManager.IMPORTANCE_HIGH);
         msg.enableVibration(true);
         nm.createNotificationChannel(msg);
@@ -85,10 +85,10 @@ public class NexoraService extends Service {
         channels(this);
         Notification n = builder(this, CH_SERVICE)
                 .setSmallIcon(android.R.drawable.sym_action_chat)
-                .setContentTitle("NEXORA is on")
+                .setContentTitle("Nexora is on")
                 // honest: alerts are raised by the app screen, which closes if NEXORA is swiped away from recent apps
-                .setContentText("Nearby devices can reach you. Keep NEXORA in recent apps for message and call alerts")
-                .setStyle(new Notification.BigTextStyle().bigText("Nearby devices can reach you. Keep NEXORA in recent apps (don't swipe it away) to get message and call alerts."))
+                .setContentText("Nearby devices can reach you. Keep Nexora in recent apps for message and call alerts")
+                .setStyle(new Notification.BigTextStyle().bigText("Nearby devices can reach you. Keep Nexora in recent apps (don't swipe it away) to get message and call alerts."))
                 .setOngoing(true)
                 .setContentIntent(openApp(this, 1))
                 .build();

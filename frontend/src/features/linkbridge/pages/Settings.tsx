@@ -14,7 +14,7 @@ export default function SettingsPage() {
   const set = <K extends keyof LbSettings>(k: K, v: LbSettings[K]) => setS({ ...s, [k]: v });
   const save = async () => {
     const r = await lbApi.saveSettings(s);
-    setMsg(r.restart_required.length ? `Saved. Restart NEXORA to apply: ${r.restart_required.join(", ")}.` : "Saved.");
+    setMsg(r.restart_required.length ? `Saved. Restart Nexora to apply: ${r.restart_required.join(", ")}.` : "Saved.");
   };
   const toggle = (k: keyof LbSettings, label: string) => (
     <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!s[k]} onChange={(e) => set(k, e.target.checked as never)} /> {label}</label>
@@ -60,7 +60,7 @@ export default function SettingsPage() {
       <Card title="Notifications">
         <div className="space-y-2">{toggle("notify_messages", "New messages")}{toggle("notify_transfers", "Incoming files")}{toggle("notify_pairing", "Pairing requests")}</div>
       </Card>
-      <p className="text-xs text-muted">Start NEXORA when you sign in to Windows: run <code>scripts\install-startup.ps1</code> once (optional).</p>
+      <p className="text-xs text-muted">Start Nexora when you sign in to Windows: run <code>scripts\install-startup.ps1</code> once (optional).</p>
       <div className="flex items-center gap-3">
         <Button onClick={save}>Save settings</Button>
         {msg && <span className="text-sm text-muted" role="status">{msg}</span>}

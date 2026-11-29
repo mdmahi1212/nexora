@@ -2,13 +2,38 @@ import { useCallback, useEffect, useState } from "react";
 import { PermissionsCard } from "./PermissionsCard";
 import { InstallPrompt } from "@/features/download/InstallPrompt";
 import { Link } from "react-router-dom";
-import { ArrowLeft, LogOut, MonitorSmartphone, QrCode, Settings, Smartphone, Trash2 } from "lucide-react";
+import { ArrowLeft, LogOut, Monitor, MonitorSmartphone, Moon, QrCode, Settings, Smartphone, Sun, Trash2 } from "lucide-react";
+import { useTheme, type ThemePref } from "@/lib/theme";
 import { Avatar, Button, ErrorState, Input, Spinner, cx } from "@/components/ui";
 import { gatewayApi, type Device, type Pairing } from "@/lib/gatewayApi";
 import { errorText } from "@/lib/http";
 import { useSession } from "@/stores/session";
 import { Suspense, lazy } from "react";
 const SocialSettings = lazy(() => import("@/features/social/settings/SocialSettings"));
+
+function AppearanceCard() {
+  const pref = useTheme((t) => t.pref);
+  const set = useTheme((t) => t.set);
+  const opts: { id: ThemePref; label: string; icon: typeof Sun }[] = [
+    { id: "light", label: "Light", icon: Sun },
+    { id: "dark", label: "Dark", icon: Moon },
+    { id: "system", label: "System", icon: Monitor },
+  ];
+  return (
+    <section className="rounded-2xl border border-line bg-surface p-4" data-testid="appearance">
+      <h2 className="font-semibold">Appearance</h2>
+      <p className="mb-3 text-xs text-muted">Dark uses the Nexora colours: deep navy with violet, magenta and cyan glow. "System" follows your device.</p>
+      <div role="radiogroup" aria-label="Theme" className="grid grid-cols-3 gap-2">
+        {opts.map((o) => (
+          <button key={o.id} role="radio" aria-checked={pref === o.id} onClick={() => set(o.id)}
+            className={cx("flex h-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold", pref === o.id ? "chip-active" : "bg-elevated text-muted hover:text-text")}>
+            <o.icon className="h-4 w-4" /> {o.label}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 export function SettingsPage() {
   const { cloudUser, localUser, gateway, localLinkError, needsRelogin } = useSession();
@@ -27,6 +52,7 @@ export function SettingsPage() {
       </header>
       <div className="flex-1 overflow-y-auto p-3 sm:p-5">
         <div className="mx-auto max-w-2xl space-y-4">
+          <AppearanceCard />
           <PermissionsCard />
           {user && (
             <section className="flex items-center gap-4 rounded-2xl border border-line bg-surface p-4">

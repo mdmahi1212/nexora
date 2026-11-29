@@ -38,7 +38,7 @@ export default function HomeFeed() {
             role="tab"
             aria-selected={tab === t.id}
             onClick={() => choose(t.id)}
-            className={cx("h-12 text-sm font-semibold transition-colors", tab === t.id ? "text-text shadow-[inset_0_-2px_0_#D0683A]" : "text-muted hover:text-text")}
+            className={cx("h-12 text-sm font-semibold transition-colors", tab === t.id ? "text-text shadow-[inset_0_-2px_0_var(--color-primary)]" : "text-muted hover:text-text")}
           >
             {t.label}
           </button>

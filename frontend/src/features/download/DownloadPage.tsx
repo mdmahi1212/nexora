@@ -58,11 +58,13 @@ export default function DownloadPage() {
               ))}
             </ul>
           </div>
-          <div className="relative mx-auto h-48 w-48">
-            <div className="orb absolute inset-4" />
-            <div className="absolute inset-0 flex items-center justify-center text-5xl font-black text-white drop-shadow">N</div>
-            <div className="absolute inset-0 animate-spin-slow rounded-full border border-dashed border-primary/30" />
-          </div>
+          <img
+            src="/brand/banner.jpg"
+            alt={`${APP_NAME} — Next-generation communication & social media`}
+            width={1600}
+            height={900}
+            className="w-full rounded-3xl object-cover shadow-[0_28px_70px_-28px_rgb(91_33_182/0.85)] ring-1 ring-white/10"
+          />
         </header>
 
         <section className="stagger mb-12 grid gap-4 md:grid-cols-3">
@@ -74,11 +76,11 @@ export default function DownloadPage() {
             <DlButton href={FILES.android.href} label="Download APK" size={FILES.android.size} />
             <p className="mt-2 text-xs text-muted">Keep the app open or in the background so nearby messages can arrive.</p>
           </PlatformCard>
-          <PlatformCard icon={Globe} name="Web" desc="Use NEXORA in any browser over the internet: chats, feed, communities, events, marketplace and more.">
+          <PlatformCard icon={Globe} name="Web" desc="Use Nexora in any browser over the internet: chats, feed, communities, events, marketplace and more.">
             <Link to="/" className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-elevated px-4 text-sm font-semibold">Open the web app</Link>
             <p className="mt-2 text-xs text-muted">Offline, LAN and LinkBridge need the app (browsers can't open device-to-device connections).</p>
           </PlatformCard>
-          <PlatformCard icon={Terminal} name="Android (Termux)" desc="For power users: run a shared NEXORA gateway on a phone that is the hotspot, for browsers on that hotspot.">
+          <PlatformCard icon={Terminal} name="Android (Termux)" desc="For power users: run a shared Nexora gateway on a phone that is the hotspot, for browsers on that hotspot.">
             <a href={FILES.termux.href} download className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-elevated px-4 text-sm font-semibold">
               <Download className="h-4 w-4" /> Termux kit <span className="font-normal text-muted">{FILES.termux.size}</span>
             </a>

@@ -178,7 +178,7 @@ export function SpeedDuel({ onWeb }: { onWeb: boolean }) {
             <span className="mb-1 block text-xs text-muted">Race against</span>
             <select value={peer} onChange={(e) => setPeer(e.target.value)} className="h-11 w-full rounded-xl border border-line bg-surface px-3" disabled={busy}>
               {peers.length === 0 && <option value="">No nearby device linked yet</option>}
-              {peers.map((p) => <option key={p.id} value={p.id} disabled={!(p.caps ?? []).includes("speed")}>{p.name}{(p.caps ?? []).includes("speed") ? "" : " (update NEXORA)"}</option>)}
+              {peers.map((p) => <option key={p.id} value={p.id} disabled={!(p.caps ?? []).includes("speed")}>{p.name}{(p.caps ?? []).includes("speed") ? "" : " (update Nexora)"}</option>)}
             </select>
           </label>
         )}

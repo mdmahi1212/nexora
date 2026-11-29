@@ -1,8 +1,9 @@
 import { Suspense, lazy, useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Activity, Network, Bell, Cable, Download, Map as MapIcon, Radar, Bookmark, CalendarDays, Film, ShoppingBag, ChevronsLeft, ChevronsRight, Compass, Home, Menu, MessageCircle, Plus, Search, Settings, User, Users, X } from "lucide-react";
+import { Activity, Moon, Network, Sun, Bell, Cable, Download, Map as MapIcon, Radar, Bookmark, CalendarDays, Film, ShoppingBag, ChevronsLeft, ChevronsRight, Compass, Home, Menu, MessageCircle, Plus, Search, Settings, User, Users, X } from "lucide-react";
 import { Spinner, cx } from "@/components/ui";
 import { APP_NAME } from "@/lib/config";
+import { useTheme } from "@/lib/theme";
 import { cloudEnabled } from "@/lib/cloudApi";
 import { setNetMode, startChat, stopChat, useNet } from "@/network/chatService";
 import type { NetMode } from "@/network/NetworkManager";
@@ -83,7 +84,7 @@ interface NavItem {
 }
 
 function useNav(): NavItem[] {
-  const onWeb = !useSession((s) => s.gateway); // no NEXORA gateway behind this page → it's the website
+  const onWeb = !useSession((s) => s.gateway); // no Nexora gateway behind this page → it's the website
   const unreadChats = useUnreadChats();
   const unread = useSocialLive((s) => s.unread);
   const username = useSession((s) => s.cloudUser?.username);
@@ -120,11 +121,11 @@ function Sidebar() {
     <div className={cx("hidden h-full shrink-0 p-3 pr-0 transition-[width] duration-300 motion-reduce:transition-none lg:block", collapsed ? "w-[92px]" : "w-[268px]")}>
     <nav aria-label="Main" data-no-tilt className="grad-sage flex h-full flex-col overflow-hidden rounded-[28px] shadow-[0_20px_50px_-30px_rgb(63_97_80/0.7)]">
       <div className="flex h-20 items-center gap-3 px-4">
-        <span className="brand-mark flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-lg font-black text-white">N</span>
+        <img src="/brand/icon-192.png" alt="" width={44} height={44} className="h-11 w-11 shrink-0 rounded-[14px] shadow-[0_10px_24px_-10px_rgb(139_92_246/0.8)]" />
         {!collapsed && (
           <span className="min-w-0 leading-tight">
             <span className="block text-lg font-bold tracking-tight text-espresso">{APP_NAME}</span>
-            <span className="block truncate text-xs text-sage-deep/80">Online or offline, together</span>
+            <span className="block truncate text-xs text-sage-deep/80">Connect · Share · Belong</span>
           </span>
         )}
       </div>
@@ -148,12 +149,25 @@ function Sidebar() {
       {!collapsed && <NetModeSwitch className="mx-3 mt-2" />}
       <div className="flex items-center gap-2 p-3">
         {!collapsed && <NetPill />}
+        {!collapsed && <ThemeToggle className="text-sage-deep hover:bg-white/50" />}
         <button aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} onClick={() => (setCollapsed(!collapsed), localStorage.setItem("nav:collapsed", collapsed ? "0" : "1"))} className="ml-auto flex h-9 w-9 items-center justify-center rounded-xl text-sage-deep hover:bg-white/50">
           {collapsed ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
         </button>
       </div>
     </nav>
     </div>
+  );
+}
+
+/** Quick light/dark switch (Settings → Appearance also offers "System"). */
+function ThemeToggle({ className }: { className?: string }) {
+  const dark = useTheme((t) => t.resolved === "dark");
+  const toggle = useTheme((t) => t.toggle);
+  return (
+    <button aria-label={dark ? "Switch to light theme" : "Switch to dark theme"} title={dark ? "Light theme" : "Dark theme"} onClick={toggle}
+      className={cx("flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-muted hover:bg-elevated", className)}>
+      {dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+    </button>
   );
 }
 
@@ -164,9 +178,11 @@ function MobileTopBar({ onMenu }: { onMenu: () => void }) {
   return (
     <header className="flex h-14 shrink-0 items-center gap-1 border-b border-line bg-surface px-2 lg:hidden">
       <button aria-label="Open menu" onClick={onMenu} className="flex h-11 w-11 items-center justify-center rounded-xl text-muted hover:bg-elevated"><Menu className="h-5 w-5" /></button>
+      <img src="/brand/icon-192.png" alt="" width={28} height={28} className="mr-1.5 h-7 w-7 rounded-lg" />
       <span className="text-base font-bold tracking-tight">{APP_NAME}</span>
       <NetPill className="ml-2" />
       <div className="ml-auto flex items-center">
+        <ThemeToggle />
         {social && (
           <>
             <button aria-label="Create post" onClick={() => nav("/", { state: { compose: Date.now() } })} className="flex h-11 w-11 items-center justify-center rounded-xl text-muted hover:bg-elevated"><Plus className="h-5 w-5" /></button>
@@ -211,7 +227,9 @@ function Drawer({ onClose }: { onClose: () => void }) {
     <div className="fixed inset-0 z-50 bg-black/60 lg:hidden" onClick={onClose}>
       <nav aria-label="Menu" className="h-full w-72 max-w-[85vw] overflow-y-auto border-r border-line bg-surface p-2" onClick={(e) => e.stopPropagation()}>
         <div className="flex h-12 items-center px-2">
+          <img src="/brand/icon-192.png" alt="" width={28} height={28} className="mr-2 h-7 w-7 rounded-lg" />
           <span className="flex-1 font-bold">{APP_NAME}</span>
+          <ThemeToggle />
           <button aria-label="Close menu" onClick={onClose} className="flex h-11 w-11 items-center justify-center rounded-xl hover:bg-elevated"><X className="h-5 w-5" /></button>
         </div>
         <NetModeSwitch className="mx-1 mb-2" />

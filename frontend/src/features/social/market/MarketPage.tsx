@@ -16,7 +16,7 @@ const CONDS = [["new", "New"], ["like_new", "Like new"], ["good", "Good"], ["fai
 export function SafetyBanner() {
   return (
     <p className="flex items-start gap-2 rounded-xl border border-warn/30 bg-warn/10 p-3 text-sm text-warn">
-      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> NEXORA doesn't verify items or handle payments. Meet safely and check items before paying.
+      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> Nexora doesn't verify items or handle payments. Meet safely and check items before paying.
     </p>
   );
 }

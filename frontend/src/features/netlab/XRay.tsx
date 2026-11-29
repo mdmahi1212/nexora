@@ -29,13 +29,13 @@ const explain: Record<string, string> = {
   PONG: "Reply to PING: the sender measures the round-trip time",
   SYNC_REQUEST: "\"Send me everything after record N\" (catch-up after being offline)",
   SYNC_RESPONSE: "Journal records: messages, receipts, chats (store-and-forward)",
-  CHAT_SEND: "A device sends a message to its NEXORA node",
+  CHAT_SEND: "A device sends a message to its Nexora node",
   CHAT_DELIVER: "The node delivers a message to a device",
   CHAT_ACK: "Delivered / read receipt",
   DEVICE_JOIN: "Presence: someone came online",
   DEVICE_LEAVE: "Presence: someone went offline",
   LIVE: "Live event: call signalling, game move, wave (never stored)",
-  DISCOVER: "UDP broadcast: \"any NEXORA nodes on this network?\"",
+  DISCOVER: "UDP broadcast: \"any Nexora nodes on this network?\"",
   ANNOUNCE: "UDP reply: \"I'm here, my TCP port is …\"",
   HEARTBEAT: "UDP broadcast every few seconds: still here",
   GOODBYE: "UDP broadcast: shutting down",
@@ -130,7 +130,7 @@ export function XRay() {
         if (!pausedRef.current && r.records.length) setRecs((old) => [...r.records.slice().reverse(), ...old].slice(0, 500));
       } catch (e) {
         if (e instanceof HttpError && e.status === 403) {
-          setDenied("X-ray only works on the device running NEXORA (it would otherwise show other people's traffic passing through this node).");
+          setDenied("X-ray only works on the device running Nexora (it would otherwise show other people's traffic passing through this node).");
           return;
         }
       }

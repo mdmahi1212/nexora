@@ -50,7 +50,7 @@ export default function CommunityPage() {
       </div>
       <div role="tablist" className="mt-3 flex overflow-x-auto border-b border-line px-2">
         {tabs.map((t) => (
-          <button key={t} role="tab" aria-selected={current === t} onClick={() => setTab(t)} className={cx("h-12 shrink-0 px-4 text-sm font-semibold capitalize", current === t ? "text-text shadow-[inset_0_-2px_0_#D0683A]" : "text-muted hover:text-text")}>
+          <button key={t} role="tab" aria-selected={current === t} onClick={() => setTab(t)} className={cx("h-12 shrink-0 px-4 text-sm font-semibold capitalize", current === t ? "text-text shadow-[inset_0_-2px_0_var(--color-primary)]" : "text-muted hover:text-text")}>
             {t}
           </button>
         ))}
@@ -221,7 +221,7 @@ function Channels({ c }: { c: C }) {
           <Button type="submit">Add</Button>
         </form>
       )}
-      <p className="text-xs text-muted">Channel chat uses NEXORA's realtime messaging. Mods-only posting in announcement channels is shown as a label; the hard rule is enforced on announcement posts in the feed.</p>
+      <p className="text-xs text-muted">Channel chat uses Nexora's realtime messaging. Mods-only posting in announcement channels is shown as a label; the hard rule is enforced on announcement posts in the feed.</p>
     </div>
   );
 }
@@ -379,7 +379,7 @@ function Settings({ c }: { c: C }) {
           </select>
         </label>
         <label className="flex min-h-10 items-center gap-2 sm:col-span-2">
-          <input type="checkbox" defaultChecked={c.members_can_invite} onChange={(e) => void socialApi.updateCommunity(c.id, { members_can_invite: e.target.checked }).then(() => toast("Saved")).catch((x) => toast(errorText(x), "error"))} className="h-4 w-4 accent-[#D0683A]" />
+          <input type="checkbox" defaultChecked={c.members_can_invite} onChange={(e) => void socialApi.updateCommunity(c.id, { members_can_invite: e.target.checked }).then(() => toast("Saved")).catch((x) => toast(errorText(x), "error"))} className="h-4 w-4 accent-primary" />
           Members can create invite links
         </label>
       </div>

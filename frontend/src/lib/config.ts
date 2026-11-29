@@ -1,4 +1,4 @@
-export const APP_NAME = import.meta.env.VITE_APP_NAME || "NEXORA";
+export const APP_NAME = import.meta.env.VITE_APP_NAME || "Nexora";
 
 /** Cloud Worker base URL (Cloudflare). Empty → cloud mode unavailable in this build. */
 export const CLOUD_API = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");

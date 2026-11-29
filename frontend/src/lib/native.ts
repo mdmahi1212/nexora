@@ -16,7 +16,7 @@ export function notifyUser(kind: "message" | "call" | "other", title: string, bo
   try {
     if (window.NexoraAndroid) return window.NexoraAndroid.notify(kind, title, body, tag);
     if (kind !== "call" && !appInBackground()) return;
-    if ("Notification" in window && Notification.permission === "granted") new Notification(title, { body, tag, icon: "/icon.svg", requireInteraction: kind === "call" });
+    if ("Notification" in window && Notification.permission === "granted") new Notification(title, { body, tag, icon: "/brand/icon-192.png", requireInteraction: kind === "call" });
   } catch {
     /* notifications are best effort */
   }

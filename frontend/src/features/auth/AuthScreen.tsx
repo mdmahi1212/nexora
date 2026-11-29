@@ -55,12 +55,14 @@ export function AuthScreen() {
     <div className="flex h-full items-center justify-center overflow-y-auto p-4">
       <div className="w-full max-w-md py-8">
         <div className="mb-8 text-center">
-          <div className="relative mx-auto mb-6 h-24 w-24">
-            <div className="orb absolute inset-0" />
-            <div className="absolute inset-0 flex items-center justify-center text-3xl font-black text-white drop-shadow">N</div>
-            <div className="absolute -inset-3 animate-spin-slow rounded-full border border-dashed border-primary/30" />
-          </div>
-          <h1 className="text-gradient text-4xl font-extrabold tracking-tight">{APP_NAME}</h1>
+          <img
+            src="/brand/banner.jpg"
+            alt={`${APP_NAME} — Connect · Share · Belong`}
+            width={1600}
+            height={900}
+            className="mx-auto mb-5 aspect-[16/9] w-full rounded-3xl object-cover shadow-[0_24px_60px_-24px_rgb(91_33_182/0.8)] ring-1 ring-white/10"
+          />
+          <h1 className="sr-only">{APP_NAME}</h1>
           <p className="mt-1 text-sm text-muted">One chat. Your local network when you're together, the cloud when you're not.</p>
         </div>
 

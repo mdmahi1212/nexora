@@ -152,7 +152,7 @@ export function NetMap() {
             const people = m.people[n.id] ?? [];
             return (
               <g key={n.id} transform={`translate(${p.x},${p.y})`}>
-                <circle r={n.me ? 30 : 24} className={n.me ? "fill-[#c4623a]" : n.hops === 1 ? "fill-[#4f8062]" : "fill-[#8a9a8e]"} stroke="#fff" strokeWidth="3" />
+                <circle r={n.me ? 30 : 24} className={n.me ? "fill-primary" : n.hops === 1 ? "fill-[#4f8062]" : "fill-[#8a9a8e]"} stroke="#fff" strokeWidth="3" />
                 <g transform={`translate(${n.me ? -12 : -10},${n.me ? -12 : -10})`} className="text-white">
                   {n.me ? <Smartphone width={24} height={24} /> : <Router width={20} height={20} />}
                 </g>
@@ -184,7 +184,7 @@ export function NetMap() {
         <section className="rounded-2xl border border-line bg-surface p-3">
           <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold"><Users className="h-4 w-4 text-primary" /> Devices ({others.length})</h3>
           {others.length === 0 && (
-            <p className="text-xs text-muted">No linked devices yet. Open NEXORA on another phone or PC on this Wi-Fi or hotspot: it's found over UDP and linked over TCP automatically.</p>
+            <p className="text-xs text-muted">No linked devices yet. Open Nexora on another phone or PC on this Wi-Fi or hotspot: it's found over UDP and linked over TCP automatically.</p>
           )}
           <ul className="space-y-2">
             {others.map((n) => {
@@ -230,7 +230,7 @@ export function NetMap() {
   );
 }
 
-/** Website (no NEXORA node behind the page): only the internet path exists. */
+/** Website (no Nexora node behind the page): only the internet path exists. */
 export function CloudOnlyMap() {
   const cloudOk = useNet((s) => s.cloudHealthy);
   const cloudMs = useNet((s) => s.cloudLatency);

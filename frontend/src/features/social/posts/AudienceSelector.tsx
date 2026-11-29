@@ -2,7 +2,7 @@ import { Globe2, Lock, Star, UserCheck, Users } from "lucide-react";
 import { AUDIENCE_LABEL, type PostAudience } from "@/services/social/types";
 
 const OPTIONS: { v: PostAudience; icon: typeof Globe2; hint: string }[] = [
-  { v: "public", icon: Globe2, hint: "Anyone on NEXORA" },
+  { v: "public", icon: Globe2, hint: "Anyone on Nexora" },
   { v: "followers", icon: UserCheck, hint: "People who follow you" },
   { v: "friends", icon: Users, hint: "Your friends" },
   { v: "close_friends", icon: Star, hint: "Your close-friends list" },

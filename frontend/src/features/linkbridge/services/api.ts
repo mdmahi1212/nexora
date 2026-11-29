@@ -15,7 +15,7 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
       headers: { "Content-Type": "application/json", ...(token ? { "X-LinkBridge-Token": token } : {}), ...(init.headers || {}) },
     });
   } catch {
-    throw new LbUnavailable("The NEXORA gateway is not reachable from this page.");
+    throw new LbUnavailable("The Nexora gateway is not reachable from this page.");
   }
   if (r.status === 404) throw new LbUnavailable("LinkBridge is turned off on this gateway (NEXORA_LINKBRIDGE_ENABLED=false).");
   if (r.status === 403 && path === "/session") throw new LbUnavailable("LinkBridge only works on the computer running the gateway.");
@@ -24,7 +24,7 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
     return call(path, init);
   }
   if (!(r.headers.get("content-type") || "").includes("application/json"))
-    throw new LbUnavailable("web"); // the website (or anything without a NEXORA gateway) answered with a page, not the LinkBridge API
+    throw new LbUnavailable("web"); // the website (or anything without a Nexora gateway) answered with a page, not the LinkBridge API
   if (r.status === 503) throw new LbUnavailable((await r.json().catch(() => ({})))?.detail || "LinkBridge is not running.");
   if (!r.ok) throw new Error(`${r.status} ${(await r.text()).slice(0, 200)}`);
   return r.json() as Promise<T>;

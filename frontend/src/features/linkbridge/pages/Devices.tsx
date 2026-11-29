@@ -54,7 +54,7 @@ export default function Devices() {
 
       <div className="stagger grid gap-3 md:grid-cols-2">
         {shown.map((p) => <DeviceCard key={p.device_id} p={p} act={act} />)}
-        {shown.length === 0 && <p className="text-sm text-muted">No devices yet. Start NEXORA on another computer on this network, or connect by IP below.</p>}
+        {shown.length === 0 && <p className="text-sm text-muted">No devices yet. Start Nexora on another computer on this network, or connect by IP below.</p>}
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">

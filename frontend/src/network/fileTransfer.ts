@@ -175,7 +175,7 @@ export function fetchFileBlob(meta: FileMeta): Promise<Blob> {
 async function fetchBlob(meta: FileMeta): Promise<Blob> {
   let blob: Blob;
   if (meta.source === "LOCAL") {
-    if (!gatewayBase()) throw new Error("This file is on the LAN gateway — open NEXORA on the same network to download it.");
+    if (!gatewayBase()) throw new Error("This file is on the LAN gateway — open Nexora on the same network to download it.");
     const res = await fetch(`${gatewayBase()}/api/local/files/${meta.transfer_id}`, { headers: { Authorization: `Bearer ${useSession.getState().localToken}` } });
     if (!res.ok) throw new HttpError(res.status, res.status === 404 ? "file not on this gateway" : `http_${res.status}`);
     const buf = new Uint8Array(await res.arrayBuffer());

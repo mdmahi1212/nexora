@@ -35,9 +35,13 @@ public class MainActivity extends Activity {
             setTurnScreenOn(true);
         }
         TextView splash = new TextView(this);
-        splash.setText("Starting NEXORA…");
+        splash.setText("Starting Nexora…");
         splash.setTextSize(20);
         splash.setPadding(48, 200, 48, 48);
+        splash.setBackgroundColor(0xFF07061A); // Nexora navy (matches the dark theme and the icon)
+        splash.setTextColor(0xFFE9E4FF);
+        getWindow().setStatusBarColor(0xFF07061A);
+        getWindow().setNavigationBarColor(0xFF07061A);
         setContentView(splash);
         askPermissions();
         Intent svc = new Intent(this, NexoraService.class);
@@ -47,7 +51,7 @@ public class MainActivity extends Activity {
                 try { Thread.sleep(100); } catch (InterruptedException ignored) { }
             }
             ui.post(() -> {
-                if (NexoraService.nodeError != null) splash.setText("NEXORA failed to start:\n" + NexoraService.nodeError);
+                if (NexoraService.nodeError != null) splash.setText("Nexora failed to start:\n" + NexoraService.nodeError);
                 else showApp();
             });
         }).start();

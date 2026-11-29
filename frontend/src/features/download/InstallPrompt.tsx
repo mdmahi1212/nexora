@@ -3,7 +3,7 @@ import { ArrowRight, Download, WifiOff } from "lucide-react";
 import { cx } from "@/components/ui";
 
 /**
- * Shown on the website wherever an offline / LAN / local feature would need the NEXORA app
+ * Shown on the website wherever an offline / LAN / local feature would need the Nexora app
  * (browsers can't open raw TCP/UDP sockets, so the website can only use the internet).
  */
 export function InstallPrompt({ feature = "Offline & LAN features", compact, className }: { feature?: string; compact?: boolean; className?: string }) {
@@ -21,7 +21,7 @@ export function InstallPrompt({ feature = "Offline & LAN features", compact, cla
           <WifiOff className="h-6 w-6" />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="font-semibold">{feature} need the NEXORA app</div>
+          <div className="font-semibold">{feature} need the Nexora app</div>
           <p className="text-sm text-muted">
             The website works over the internet. Install the app on your PC or phone to chat with people nearby with no internet, use your Wi-Fi or
             hotspot, and connect your computers with LinkBridge.

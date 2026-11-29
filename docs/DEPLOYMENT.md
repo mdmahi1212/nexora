@@ -12,7 +12,7 @@ The LinkBridge signaling and relay DOs (`LbSignalRoom`, `LbRelaySession`) ship i
 Run `vercel deploy --prod` from `nexora\`. `vercel.json` builds `frontend\`.
 
 ## Gateway / app (Windows)
-* Run `release\windows\NEXORA.exe`. It's built with PyInstaller (the command is in `PROGRESS.md`; add `--collect-submodules watchdog --hidden-import psutil --hidden-import cryptography --add-data "<gateway>/app/linkbridge/migrations;app/linkbridge/migrations"`).
+* Run `release\windows\NEXORA.exe`. It's built with PyInstaller (the command is in `PROGRESS.md`; add `--icon gateway/nexora.ico --collect-submodules watchdog --hidden-import psutil --hidden-import cryptography --add-data "<gateway>/app/linkbridge/migrations;app/linkbridge/migrations"`).
 * From source: `cd gateway; .venv\Scripts\python -m app.main`.
 * Start on sign-in (optional): `powershell -ExecutionPolicy Bypass -File scripts\install-startup.ps1 -Exe C:\NEXORA\NEXORA.exe`.
 

@@ -88,7 +88,7 @@ export default function SearchPage() {
               ))}
             </section>
           ) : (
-            <EmptyState icon={<Search className="h-6 w-6" />} title="Search NEXORA" body="Type at least 2 characters." />
+            <EmptyState icon={<Search className="h-6 w-6" />} title="Search Nexora" body="Type at least 2 characters." />
           )
         ) : tab === "all" ? (
           <AllResults q={q} onMore={(t) => setParams({ q, type: t })} />

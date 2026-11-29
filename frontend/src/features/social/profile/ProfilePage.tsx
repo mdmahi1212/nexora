@@ -89,7 +89,7 @@ export default function ProfilePage() {
         <>
           <div role="tablist" className="mt-4 flex border-b border-line px-2">
             {tabs.map((t) => (
-              <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={cx("h-12 flex-1 text-sm font-semibold capitalize", tab === t ? "text-text shadow-[inset_0_-2px_0_#D0683A]" : "text-muted hover:text-text")}>
+              <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={cx("h-12 flex-1 text-sm font-semibold capitalize", tab === t ? "text-text shadow-[inset_0_-2px_0_var(--color-primary)]" : "text-muted hover:text-text")}>
                 {t}
               </button>
             ))}

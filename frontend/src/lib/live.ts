@@ -74,7 +74,7 @@ export async function liveSend(to: string, kind: string, data: unknown, via: "la
     ws!.send(JSON.stringify({ to, kind, data }));
     return "lan";
   }
-  if (to === "*") throw new Error("broadcast needs the NEXORA app on a local network");
+  if (to === "*") throw new Error("broadcast needs the Nexora app on a local network");
   if (!cloudEnabled() || !useSession.getState().cloudUser) throw new Error("not connected");
   await authed("/api/live/send", { method: "POST", body: JSON.stringify({ to, kind, data }) });
   return "cloud";

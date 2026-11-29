@@ -7,10 +7,10 @@ const ROWS: { p: PermName; icon: typeof Mic; label: string; why: string }[] = [
   { p: "microphone", icon: Mic, label: "Microphone", why: "calls, walkie-talkie, voice notes" },
   { p: "camera", icon: Camera, label: "Camera", why: "video calls" },
   { p: "geolocation", icon: MapPin, label: "Location", why: "People Near Me (around me), friends map" },
-  { p: "notifications", icon: Bell, label: "Notifications", why: "messages and incoming calls when NEXORA is in the background" },
+  { p: "notifications", icon: Bell, label: "Notifications", why: "messages and incoming calls when Nexora is in the background" },
 ];
 
-/** What NEXORA may use, with one-tap requests. Shared by Settings and the first-run prompt. */
+/** What Nexora may use, with one-tap requests. Shared by Settings and the first-run prompt. */
 export function PermissionsCard({ onDone }: { onDone?: () => void }) {
   const [st, setSt] = useState<Record<string, string>>({});
   const refresh = () => void Promise.all(ROWS.map(async (r) => [r.p, await permissionState(r.p)] as const)).then((e) => setSt(Object.fromEntries(e)));
@@ -58,7 +58,7 @@ export function PermissionsPrompt() {
   return (
     <div className="fixed inset-0 z-[85] flex items-end justify-center bg-black/40 p-3 sm:items-center" role="dialog" aria-label="Permissions">
       <div className="w-full max-w-md rounded-3xl bg-[#fff8ef] p-4 shadow-2xl">
-        <h2 className="mb-1 text-xl font-bold">Let NEXORA do more</h2>
+        <h2 className="mb-1 text-xl font-bold">Let Nexora do more</h2>
         <p className="mb-3 text-sm text-muted">Allow these so calls, voice notes, People Near Me and notifications work. You can change them later in Settings.</p>
         <PermissionsCard onDone={close} />
         <button onClick={close} className="mt-3 w-full text-center text-sm text-muted">Not now</button>

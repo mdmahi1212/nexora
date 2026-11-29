@@ -110,7 +110,7 @@ function LanTab() {
           <p className="mt-1 text-muted">Devices find each other with UDP broadcasts and talk over direct TCP links. Closer to the centre = faster link.</p>
           {err && <p className="mt-1 text-danger">{err}</p>}
         </div>
-        {people.length === 0 && <p className="text-sm text-muted">Nobody yet. Ask a friend to open NEXORA on the same Wi-Fi or your hotspot — they'll pop up here.</p>}
+        {people.length === 0 && <p className="text-sm text-muted">Nobody yet. Ask a friend to open Nexora on the same Wi-Fi or your hotspot — they'll pop up here.</p>}
         <ul className="space-y-2">
           {people.map((p) => (
             <li key={p.user.id} className={cx("rounded-2xl border border-line bg-surface p-3", focus === p.user.id && "ring-2 ring-primary/50")}>

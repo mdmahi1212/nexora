@@ -135,7 +135,7 @@ export function NewChatDialog({ onClose }: { onClose: () => void }) {
             <EmptyState
               icon={tab === "CLOUD" ? <Cloud className="h-6 w-6" /> : <Wifi className="h-6 w-6" />}
               title={tab === "CLOUD" ? (query ? "Nobody found" : "Find people") : "Nobody else here yet"}
-              body={tab === "LOCAL" ? "People appear once they open NEXORA through this gateway." : undefined}
+              body={tab === "LOCAL" ? "People appear once they open Nexora through this gateway." : undefined}
             />
           ) : (
             shown.map((u) => {

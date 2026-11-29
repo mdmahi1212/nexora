@@ -262,3 +262,129 @@ main li:nth-child(n + 8), .stagger > *:nth-child(n + 8) { animation-delay: 0.28s
     transform: none !important;
   }
 }
+
+/* =====================================================================================================
+   DARK THEME — Nexora brand palette (from the logo): deep navy-black canvas, violet → magenta ribbon,
+   electric blue / cyan glow. Toggled by `html.dark` (lib/theme.ts). Tailwind tokens are CSS variables,
+   so redefining them here re-colours every bg-surface / text-muted / border-line … utility at once.
+   ===================================================================================================== */
+html.dark {
+  color-scheme: dark;
+  --color-bg: #07061a8c;
+  --color-surface: #120f2be0;
+  --color-elevated: #1d1840;
+  --color-primary: #a855f7;
+  --color-secondary: #38c6f4;
+  --color-text: #f2eeff;
+  --color-muted: #a49ccc;
+  --color-line: #2b2558;
+  --color-danger: #ff5c8a;
+  --color-warn: #f6b84b;
+  --color-sage: #241d4d;
+  --color-sage-deep: #cfc6ff;
+  --color-espresso: #efeaff;
+  --color-peach: #c084fc;
+  --grad-primary: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 45%, #d946ef 100%);
+  --grad-sage: linear-gradient(165deg, #171238 0%, #0c0a22 100%);
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 28px -14px rgb(76 29 149 / 0.55);
+  --shadow-lift: 0 2px 6px rgb(0 0 0 / 0.5), 0 24px 48px -18px rgb(139 92 246 / 0.55);
+}
+html.dark body {
+  background: #07061a;
+}
+html.dark body::before {
+  background:
+    radial-gradient(40vmax 40vmax at 6% 4%, rgb(76 29 149 / 0.55), transparent 60%),
+    radial-gradient(34vmax 34vmax at 96% 96%, rgb(59 7 160 / 0.6), transparent 60%),
+    radial-gradient(30vmax 30vmax at 88% 10%, rgb(217 70 239 / 0.18), transparent 60%),
+    radial-gradient(28vmax 28vmax at 10% 92%, rgb(56 198 244 / 0.12), transparent 60%);
+}
+html.dark body::after {
+  background-image: radial-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px);
+  opacity: 0.5;
+}
+html.dark .text-gradient {
+  background: linear-gradient(110deg, #9cc8ff 0%, #c4b5fd 35%, #e879f9 75%, #f9a8d4 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+html.dark .chip-active {
+  background: var(--grad-primary) !important;
+  color: #fff !important;
+  box-shadow: 0 8px 20px -10px rgb(168 85 247 / 0.9);
+}
+html.dark button.bg-primary,
+html.dark a.bg-primary {
+  box-shadow: 0 6px 20px -8px rgb(168 85 247 / 0.75);
+}
+html.dark button.bg-primary:hover:not(:disabled),
+html.dark a.bg-primary:hover {
+  box-shadow: 0 12px 30px -10px rgb(217 70 239 / 0.8);
+}
+html.dark input:focus,
+html.dark textarea:focus,
+html.dark select:focus {
+  box-shadow: 0 0 0 4px rgb(168 85 247 / 0.22);
+}
+html.dark .rounded-2xl.border,
+html.dark .rounded-3xl.border {
+  border-color: var(--color-line);
+}
+html.dark .orb {
+  background:
+    radial-gradient(circle at 30% 28%, #e9d5ff 0%, transparent 30%),
+    radial-gradient(circle at 72% 76%, rgb(56 198 244 / 0.55), transparent 55%),
+    var(--grad-primary);
+  box-shadow: inset -10px -14px 28px rgb(30 10 80 / 0.5), inset 8px 10px 20px rgb(233 213 255 / 0.45), 0 24px 44px -18px rgb(168 85 247 / 0.8);
+}
+html.dark .brand-mark {
+  box-shadow: inset 0 -6px 12px rgb(30 10 80 / 0.35), inset 0 4px 8px rgb(233 213 255 / 0.35), 0 10px 24px -10px rgb(168 85 247 / 0.85);
+}
+html.dark .tilt-3d::after {
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgb(196 181 253 / 0.22), transparent 45%);
+  mix-blend-mode: screen;
+}
+html.dark ::selection {
+  background: rgb(168 85 247 / 0.45);
+}
+html.dark ::-webkit-scrollbar-thumb {
+  background: #2b2558;
+}
+
+/* the few colours written directly into components (light-theme creams) */
+html.dark .bg-\[\#fff8ef\],
+html.dark .from-\[\#fff8ef\] {
+  background-color: var(--color-surface);
+  --tw-gradient-from: #1d1840;
+}
+html.dark .to-\[\#f2dcc4\] {
+  --tw-gradient-to: #2b2160;
+}
+html.dark .fill-\[\#fff8ef\] {
+  fill: #120f2b;
+}
+html.dark .bg-white,
+html.dark .bg-white\/70,
+html.dark .bg-white\/50 {
+  background-color: rgb(255 255 255 / 0.06);
+}
+html.dark .hover\:bg-white\/40:hover {
+  background-color: rgb(255 255 255 / 0.08);
+}
+html.dark .bg-peach\/40 {
+  background-color: rgb(192 132 252 / 0.25);
+}
+html.dark .shadow-\[0_8px_18px_-10px_rgb\(58_42_32\/0\.45\)\] {
+  box-shadow: 0 8px 22px -10px rgb(168 85 247 / 0.7);
+}
+html.dark .bg-white\/45 {
+  background-color: rgb(255 255 255 / 0.05);
+}
+html.dark .hover\:bg-white\/50:hover,
+html.dark .hover\:bg-white\/70:hover {
+  background-color: rgb(255 255 255 / 0.1);
+}
+/* active item in the sidebar: a soft violet → magenta glow instead of cream */
+html.dark nav .bg-\[\#fff8ef\] {
+  background: linear-gradient(135deg, rgb(139 92 246 / 0.38), rgb(217 70 239 / 0.22));
+}

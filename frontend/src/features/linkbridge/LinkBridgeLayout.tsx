@@ -53,7 +53,7 @@ export default function LinkBridgeLayout() {
         <h1 className="mb-2 text-lg font-bold">LinkBridge isn't available here</h1>
         <p className="mb-4 text-sm text-muted">{reason}</p>
         <p className="text-sm text-muted">
-          Try closing and reopening NEXORA. If it keeps failing, the details above tell what went wrong.
+          Try closing and reopening Nexora. If it keeps failing, the details above tell what went wrong.
         </p>
       </div>
     );
@@ -79,7 +79,7 @@ export default function LinkBridgeLayout() {
       <div className="min-w-0 flex-1 overflow-y-auto">
         <header className="flex items-center gap-2 border-b border-line px-4 py-2 text-xs text-muted">
           <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 truncate text-sm">
-            <span className="hidden sm:inline">NEXORA</span><span className="hidden opacity-50 sm:inline">›</span><span>LinkBridge</span><span className="opacity-50">›</span>
+            <span className="hidden sm:inline">Nexora</span><span className="hidden opacity-50 sm:inline">›</span><span>LinkBridge</span><span className="opacity-50">›</span>
             <b className="text-text">{here}</b>
           </nav>
           <span className="ml-3 hidden items-center gap-1.5 rounded-full bg-white/50 px-2 py-0.5 sm:inline-flex">
