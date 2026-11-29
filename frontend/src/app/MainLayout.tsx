@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Activity, Bell, Cable, Download, Map as MapIcon, Radar, Bookmark, CalendarDays, Film, ShoppingBag, ChevronsLeft, ChevronsRight, Compass, Home, Menu, MessageCircle, Plus, Search, Settings, User, Users, X } from "lucide-react";
+import { Activity, Network, Bell, Cable, Download, Map as MapIcon, Radar, Bookmark, CalendarDays, Film, ShoppingBag, ChevronsLeft, ChevronsRight, Compass, Home, Menu, MessageCircle, Plus, Search, Settings, User, Users, X } from "lucide-react";
 import { Spinner, cx } from "@/components/ui";
 import { APP_NAME } from "@/lib/config";
 import { cloudEnabled } from "@/lib/cloudApi";
@@ -102,6 +102,7 @@ function useNav(): NavItem[] {
     { to: "/saved", label: "Saved", icon: Bookmark, social: true },
     { to: username ? `/u/${username}` : "/settings", label: "Profile", icon: User, social: true },
     { to: "/settings", label: "Settings", icon: Settings },
+    { to: "/netlab", label: "Network Lab", icon: Network },
     { to: "/diagnostics", label: "Diagnostics", icon: Activity },
     { to: "/linkbridge", label: "LinkBridge", icon: Cable },
     ...(onWeb ? [{ to: "/download", label: "Get the app", icon: Download }] : []),

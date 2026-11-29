@@ -111,6 +111,12 @@ async def lifespan(app: FastAPI):
         log.error("live voice UDP port unavailable: %s", e)
     mesh.live = live
     app.state.live = live
+    from .netlab import SpeedTests
+
+    speed = SpeedTests(mesh)
+    speed.live = live
+    mesh.speed = live.speed = speed
+    app.state.speed = speed
     discovery.on_peer = mesh.on_peer
     discovery.on_peer_gone = mesh.on_peer_gone
     try:
@@ -271,6 +277,72 @@ async def me(user: LocalUser):
 async def users(user: LocalUser, request: Request):
     online = request.app.state.broker.online_user_ids()
     return {"users": [{**u, "online": u["id"] in online} for u in await request.app.state.db.list_users() if u["id"] != user["id"]]}
+
+
+# ---------- Network Lab: map, X-ray, speed duel ----------
+@app.get("/api/local/netmap")
+async def netmap(user: LocalUser, request: Request, since_flow: int = 0):
+    """Live topology: this node, mesh links (measured RTT), nodes/edges learned by gossip (multi-hop), UDP-discovered
+    devices not linked yet, and recent hops (kinds only — never contents)."""
+    st = request.app.state
+    topo = await st.mesh.topology(since_flow)
+    known = {n["id"] for n in topo["nodes"]}
+    seen = [{"id": p.gateway_id, "name": p.gateway_name, "address": f"{p.ip}:{p.tcp_port}", "age_s": round(time.monotonic() - p.last_seen, 1),
+             "same_mesh": bool(p.mesh) and p.mesh == st.mesh.fp}
+            for p in list(st.discovery.peers.values()) if p.gateway_id not in known]
+    people = {}
+    for link in list(st.mesh.links.values()):
+        names = []
+        for uid in list(link.users)[:8]:
+            u = await st.db.get_user(uid)
+            if u:
+                names.append(u["display_name"])
+        people[link.gid] = names
+    me_users = [u["display_name"] for uid in list(st.broker.online_user_ids_local_only())[:8] if (u := await st.db.get_user(uid))]
+    people[topo["me"]] = me_users
+    return {**topo, "udp_seen": seen, "people": people, "device": settings.gateway_name, "lan_ip": lan_ip(),
+            "ports": {"tcp": st.broker.port, "udp_discovery": st.discovery.udp_port, "udp_live": st.live.udp_port if st.live else None}}
+
+
+@app.get("/api/local/xray")
+async def xray(user: LocalUser, request: Request, since: int = 0):
+    """Packet inspector feed. Only on the device running NEXORA (loopback): in gateway mode other people's traffic
+    passes through this node, so phones on the LAN don't get it. Bodies/secrets are never recorded."""
+    if not is_loopback(request):
+        raise HTTPException(403, "X-ray is only available on the device running NEXORA")
+    from .netlab import capture
+
+    capture.touch()
+    recs = capture.since(since)
+    return {"records": recs, "head": recs[-1]["seq"] if recs else since, **capture.stats()}
+
+
+class SpeedIn(BaseModel):
+    peer: str = Field(min_length=1, max_length=64)
+    lanes: list[str] = Field(default_factory=lambda: ["tcp", "udp"], max_length=2)
+    tcp_bytes: int = Field(default=16 * 1024 * 1024, ge=64 * 1024, le=64 * 1024 * 1024)
+    udp_packets: int = Field(default=4000, ge=50, le=20_000)
+
+
+@app.post("/api/local/speedtest")
+async def speedtest_start(body: SpeedIn, user: LocalUser, request: Request):
+    lanes = [l for l in dict.fromkeys(body.lanes) if l in ("tcp", "udp")]
+    if not lanes:
+        raise HTTPException(400, "lanes must include tcp and/or udp")
+    try:
+        return request.app.state.speed.start(body.peer, lanes, body.tcp_bytes, body.udp_packets)
+    except LookupError as e:
+        raise HTTPException(404, str(e)) from None
+    except PermissionError as e:
+        raise HTTPException(409, str(e)) from None
+
+
+@app.get("/api/local/speedtest/{rid}")
+async def speedtest_get(rid: str, user: LocalUser, request: Request):
+    run = request.app.state.speed.runs.get(rid)
+    if not run:
+        raise HTTPException(404, "unknown test")
+    return run
 
 
 @app.get("/api/local/nearby")

@@ -43,7 +43,7 @@ Setup: the gateway PC plus one phone on the same Wi-Fi. A second laptop or brows
     npx wrangler d1 execute nexora --remote --command "SELECT content, COUNT(*) AS copies FROM messages GROUP BY id ORDER BY created_at DESC LIMIT 5"
     ```
     Every row shows `copies = 1`, even for messages that travelled over both LAN and cloud.
-19. **Cloud fallback.** Take the phone off Wi-Fi (mobile data) and open https://nexora-beta-dun.vercel.app, signed in as B. A's badge
+19. **Cloud fallback.** Take the phone off Wi-Fi (mobile data) and open https://nexora-net.vercel.app, signed in as B. A's badge
     switches to **CLOUD** (B is no longer on the gateway). Messages arrive in real time through the Durable Object.
     Click **Test realtime**: DO WebSocket ping/pong in ms.
 20. **Revoke the phone.** Settings → Devices → trash icon. The terminal shows `#N closed: device revoked`, and the phone's local

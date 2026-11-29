@@ -29,6 +29,7 @@ const MapPage = lazy(() => import("@/features/map/MapPage"));
 const NearbyPage = lazy(() => import("@/features/nearby/NearbyPage"));
 const DownloadPage = lazy(() => import("@/features/download/DownloadPage"));
 const LinkBridgeLayout = lazy(() => import("@/features/linkbridge/LinkBridgeLayout"));
+const NetLabPage = lazy(() => import("@/features/netlab/NetLabPage"));
 const InviteAcceptPage = lazy(() => import("@/features/social/communities/InviteAcceptPage"));
 
 function SocialOnly({ children }: { children: React.ReactNode }) {
@@ -88,6 +89,7 @@ export function App() {
           <Route path="/map" element={<ScrollPage rail={false}><MapPage /></ScrollPage>} />
           <Route path="/nearby" element={<ScrollPage rail={false}><NearbyPage /></ScrollPage>} />
           <Route path="/linkbridge/*" element={<Suspense fallback={<Spinner label="Loading…" />}><LinkBridgeLayout /></Suspense>} />
+          <Route path="/netlab" element={<ScrollPage rail={false}><Suspense fallback={<Spinner label="Loading…" />}><NetLabPage /></Suspense></ScrollPage>} />
           <Route path="/diagnostics" element={<ScrollPage rail={false}><DiagnosticsPage /></ScrollPage>} />
           <Route path="/settings" element={<ScrollPage rail={false}><SettingsPage /></ScrollPage>} />
           <Route path="*" element={<Navigate to="/" replace />} />

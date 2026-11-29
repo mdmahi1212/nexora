@@ -6,7 +6,8 @@ Wire format = the normal NEXORA frames (app/tcp/framing.py):
   SYNC_REQUEST {since}       "send me your journal after seq N" (catch-up after any outage)
   SYNC_RESPONSE [records]    journal records (live push or catch-up batch)
   DEVICE_JOIN/LEAVE          cross-gateway presence (relayed with a `via` loop guard)
-  PING/PONG                  keepalive + RTT
+  PING/PONG                  keepalive + RTT + topology gossip (edges this node knows, for the Network map)
+  SPEED_*                    Network Lab speed duel (only to nodes announcing the "speed" capability)
 """
 from __future__ import annotations
 
@@ -24,10 +25,12 @@ from typing import Any
 from ..db import Database
 from ..diagnostics import EventLog
 from ..models import FrameType, now_ms
+from ..netlab import CAPS
 from ..tcp.client import TcpClient
 
 log = logging.getLogger("nexora.mesh")
 BATCH = 200
+TOPO_TTL_S = 60.0  # gossiped edges older than this are dropped from the map
 STORE_DAYS = 7
 
 
@@ -54,6 +57,7 @@ class Link:
     close: Any = None
     users: set = field(default_factory=set)  # user ids whose home is that node
     live_udp: int | None = None  # that node's live-voice UDP port
+    caps: list = field(default_factory=list)  # features that node understands ("topo", "speed")
 
     def public(self) -> dict:
         return {
@@ -65,6 +69,7 @@ class Link:
             "records_in": self.records_in,
             "records_out": self.records_out,
             "rtt_ms": self.rtt_ms,
+            "caps": list(self.caps),
         }
 
 
@@ -101,6 +106,14 @@ class MeshManager:
         self._backoff: dict[str, tuple[float, float]] = {}
         self._tasks: list[asyncio.Task] = []
         self.rejected = 0
+        self.speed = None  # netlab.SpeedTests (set by main)
+        # Network map: edges learned from neighbours' PING/PONG ((a, b) sorted → {rtt_ms, seen}), node names/user counts,
+        # and recent hops (who sent what kind of frame to whom — never contents)
+        self.topo: dict[tuple[str, str], dict] = {}
+        self.nodes: dict[str, dict] = {}
+        self.flows: list[dict] = []
+        self._flow_seq = 0
+        self._last_ping = 0.0
 
     # ------------------------------------------------------------------ lifecycle
     async def start(self) -> None:
@@ -161,7 +174,7 @@ class MeshManager:
         try:
             await client.connect(timeout=3)
             nonce_c = secrets.token_hex(16)
-            await client.send(FrameType.HELLO, metadata={"role": "gateway", "gateway_id": self.me, "name": self.name, "nonce": nonce_c, "users": await self._home_users(), "live_udp": self.live_udp})
+            await client.send(FrameType.HELLO, metadata={"role": "gateway", "gateway_id": self.me, "name": self.name, "nonce": nonce_c, "users": await self._home_users(), "live_udp": self.live_udp, "caps": CAPS})
             h, _ = await client.recv_type(FrameType.HELLO, FrameType.CHAT_ERROR, timeout=5)
             md = h.metadata
             gid = str(md.get("gateway_id", ""))
@@ -176,6 +189,7 @@ class MeshManager:
                 raise PermissionError("rejected by peer")
             link = Link(gid, str(md.get("name", "?"))[:64], client, "out", f"{host}:{port}", close=client.close, users=set(md.get("users") or []))
             link.live_udp = md.get("live_udp")
+            link.caps = [str(c) for c in (md.get("caps") or [])][:10]
             if not await self._link_up(link):
                 await client.close()
                 return False
@@ -213,10 +227,10 @@ class MeshManager:
                 return
             nonce_s = secrets.token_hex(16)
             peer = str(h.metadata.get("gateway_id", ""))[:64]
-            self._inbound[conn.id] = {"nonce": nonce_s, "gid": peer, "name": str(h.metadata.get("name", "?"))[:64], "link": None, "users": set(h.metadata.get("users") or []), "live_udp": h.metadata.get("live_udp")}
+            self._inbound[conn.id] = {"nonce": nonce_s, "gid": peer, "name": str(h.metadata.get("name", "?"))[:64], "link": None, "users": set(h.metadata.get("users") or []), "live_udp": h.metadata.get("live_udp"), "caps": [str(c) for c in (h.metadata.get("caps") or [])][:10]}
             await conn.send(
                 FrameType.HELLO,
-                metadata={"role": "gateway", "gateway_id": self.me, "name": self.name, "nonce": nonce_s, "mac": _mac(self.key, "srv", str(h.metadata.get("nonce", "")), self.me), "users": await self._home_users(), "live_udp": self.live_udp},
+                metadata={"role": "gateway", "gateway_id": self.me, "name": self.name, "nonce": nonce_s, "mac": _mac(self.key, "srv", str(h.metadata.get("nonce", "")), self.me), "users": await self._home_users(), "live_udp": self.live_udp, "caps": CAPS},
             )
             return
         if st is None:
@@ -234,6 +248,7 @@ class MeshManager:
                 return
             link = Link(st["gid"], st["name"], conn, "in", conn.peer, close=self._closer(conn), users=st["users"])
             link.live_udp = st.get("live_udp")
+            link.caps = st.get("caps") or []
             if not await self._link_up(link):
                 await conn.send(FrameType.AUTH, metadata={"ok": False, "error": "duplicate_link"})
                 conn.writer.close()
@@ -318,13 +333,20 @@ class MeshManager:
         elif t in (FrameType.DEVICE_JOIN, FrameType.DEVICE_LEAVE):
             await self._presence(h.metadata, link)
         elif t == FrameType.PING:
-            await self._send(link, FrameType.PONG, metadata={"echo": h.metadata.get("t")})
+            self._learn(link, h.metadata)
+            await self._send(link, FrameType.PONG, metadata={"echo": h.metadata.get("t"), **self._gossip(link)})
+        elif t in (FrameType.SPEED_START, FrameType.SPEED_DATA, FrameType.SPEED_END, FrameType.SPEED_DONE):
+            if self.speed:
+                await self.speed.on_frame(link, h, p)
         elif t == FrameType.LIVE:
+            self.flow(link.gid, self.me, "live")
             if self.live:
                 await self.live.on_mesh_frame(link, p)
-        elif t == FrameType.PONG and link.ping_sent:
-            link.rtt_ms = round((time.perf_counter() - link.ping_sent) * 1000, 2)
-            link.ping_sent = None
+        elif t == FrameType.PONG:
+            if link.ping_sent:
+                link.rtt_ms = round((time.perf_counter() - link.ping_sent) * 1000, 2)
+                link.ping_sent = None
+            self._learn(link, h.metadata)
 
     async def _ingest(self, r: dict, from_link: Link) -> None:
         if r.get("origin") == self.me:
@@ -333,6 +355,7 @@ class MeshManager:
         if seq is None:
             return  # already seen via another path → stop the flood here
         from_link.records_in += 1
+        self.flow(from_link.gid, self.me, str(r.get("kind")), origin=str(r.get("origin")))
         try:
             await self._apply(r["kind"], r["payload"])
         except Exception as e:  # noqa: BLE001
@@ -349,6 +372,7 @@ class MeshManager:
                 continue
             if await self._send(link, FrameType.SYNC_RESPONSE, body):
                 link.records_out += 1
+                self.flow(self.me, link.gid, str(rec.get("kind")), origin=str(rec.get("origin")))
 
     async def _home_users(self) -> list[str]:
         cur = await self.db.c.execute("SELECT id FROM users WHERE home_gateway = ?", (self.me,))
@@ -428,6 +452,101 @@ class MeshManager:
             if link is not from_link and link.gid not in via:
                 await self._send(link, FrameType.DEVICE_JOIN if online else FrameType.DEVICE_LEAVE, metadata=fwd)
 
+    # ------------------------------------------------------------------ Network map (topology gossip + hops)
+    def flow(self, src: str, dst: str, kind: str, origin: str | None = None) -> None:
+        """Remember that a frame of `kind` hopped src → dst (for the map's moving dots). Never stores contents."""
+        self._flow_seq += 1
+        self.flows.append({"id": self._flow_seq, "from": src, "to": dst, "kind": kind[:20], "origin": origin, "at": now_ms()})
+        if len(self.flows) > 120:
+            del self.flows[:20]
+
+    def _local_users(self) -> int:
+        try:
+            return len(self.broker.online_user_ids_local_only())
+        except Exception:  # noqa: BLE001
+            return 0
+
+    def _gossip(self, to: Link) -> dict:
+        if "topo" not in (to.caps or []):
+            return {}
+        now = time.time()
+        edges = [[self.me, l.gid, l.rtt_ms, 0] for l in self.links.values()]
+        for (a, b), e in self.topo.items():
+            age = now - e["seen"]
+            if age < TOPO_TTL_S and to.gid not in (a, b):
+                edges.append([a, b, e["rtt_ms"], int(age * 1000)])
+        nodes = {self.me: [self.name, self._local_users(), 0]}
+        for gid, n in self.nodes.items():
+            age = now - n["seen"]
+            if age < TOPO_TTL_S and gid != to.gid:
+                nodes[gid] = [n["name"], n["users"], int(age * 1000)]
+        return {"topo": edges[:120], "nodes": dict(list(nodes.items())[:60])}
+
+    def _learn(self, link: Link, md: dict) -> None:
+        now = time.time()
+        for e in (md.get("topo") or [])[:120]:
+            try:
+                a, b, rtt, age = str(e[0])[:64], str(e[1])[:64], e[2], max(0, int(e[3]))
+            except (TypeError, ValueError, IndexError):
+                continue
+            if self.me in (a, b) or a == b:
+                continue  # our own links are measured directly
+            key = (a, b) if a < b else (b, a)
+            seen = now - age / 1000
+            if key not in self.topo or self.topo[key]["seen"] < seen:
+                self.topo[key] = {"rtt_ms": float(rtt) if isinstance(rtt, (int, float)) else None, "seen": seen, "via": link.gid}
+        for gid, n in list((md.get("nodes") or {}).items())[:60]:
+            try:
+                name, users, age = str(n[0])[:64], int(n[1]), max(0, int(n[2]))
+            except (TypeError, ValueError, IndexError):
+                continue
+            if gid == self.me:
+                continue
+            seen = now - age / 1000
+            if gid not in self.nodes or self.nodes[gid]["seen"] < seen:
+                self.nodes[str(gid)[:64]] = {"name": name, "users": max(0, users), "seen": seen}
+
+    async def topology(self, since_flow: int = 0) -> dict:
+        """Everything the Network map draws. Refreshes RTTs (and gossip) at most every 3 s."""
+        if self.enabled and self.links and time.monotonic() - self._last_ping > 3:
+            await self.ping_all()
+        now = time.time()
+        for k in [k for k, e in self.topo.items() if now - e["seen"] > TOPO_TTL_S]:
+            del self.topo[k]
+        for g in [g for g, n in self.nodes.items() if now - n["seen"] > TOPO_TTL_S and g not in self.links]:
+            del self.nodes[g]
+        nodes = {self.me: {"id": self.me, "name": self.name, "users": self._local_users(), "hops": 0, "me": True}}
+        edges = []
+        for l in self.links.values():
+            nodes[l.gid] = {"id": l.gid, "name": l.name, "users": self.nodes.get(l.gid, {}).get("users", len(l.users)), "hops": 1,
+                            "address": l.addr, "direction": l.direction, "caps": list(l.caps)}
+            edges.append({"a": self.me, "b": l.gid, "rtt_ms": l.rtt_ms, "age_ms": 0, "direct": True, "records_in": l.records_in, "records_out": l.records_out})
+        for (a, b), e in self.topo.items():
+            edges.append({"a": a, "b": b, "rtt_ms": e["rtt_ms"], "age_ms": int((now - e["seen"]) * 1000), "direct": False})
+            for g in (a, b):
+                if g not in nodes:
+                    n = self.nodes.get(g, {})
+                    nodes[g] = {"id": g, "name": n.get("name", g[:8]), "users": n.get("users", 0), "hops": 2}
+        # hop count by BFS from me over all known edges
+        adj: dict[str, set] = {}
+        for e in edges:
+            adj.setdefault(e["a"], set()).add(e["b"])
+            adj.setdefault(e["b"], set()).add(e["a"])
+        dist, frontier = {self.me: 0}, [self.me]
+        while frontier:
+            nxt = []
+            for n in frontier:
+                for m in adj.get(n, ()):
+                    if m not in dist:
+                        dist[m] = dist[n] + 1
+                        nxt.append(m)
+            frontier = nxt
+        for g, n in nodes.items():
+            n["hops"] = dist.get(g, n["hops"])
+        return {"me": self.me, "enabled": self.enabled, "mode": "peer" if self.peer_mode else "gateway",
+                "nodes": list(nodes.values()), "edges": edges, "flows": [f for f in self.flows if f["id"] > since_flow][-60:],
+                "flow_head": self._flow_seq}
+
     def remote_online_ids(self) -> set[str]:
         return set(self.remote_online)
 
@@ -438,9 +557,10 @@ class MeshManager:
             await self.ping_all()
 
     async def ping_all(self, wait: float = 0.0) -> list[dict]:
+        self._last_ping = time.monotonic()
         for link in list(self.links.values()):
             link.ping_sent = time.perf_counter()
-            await self._send(link, FrameType.PING, metadata={"t": now_ms()})
+            await self._send(link, FrameType.PING, metadata={"t": now_ms(), **self._gossip(link)})
         if wait:
             await asyncio.sleep(wait)
         return [l.public() for l in self.links.values()]

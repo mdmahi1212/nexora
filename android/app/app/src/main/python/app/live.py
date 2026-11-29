@@ -18,6 +18,7 @@ import uuid
 from collections import defaultdict
 
 from .models import FrameType
+from .netlab import capture
 
 log = logging.getLogger("nexora.live")
 VOICE_MAGIC = b"NXV1"
@@ -40,6 +41,7 @@ class LiveHub:
         self.transport: asyncio.DatagramTransport | None = None
         self.stats: dict[str, dict] = {}  # sender user id -> {received, lost, last_seq, last_at}
         self.sent_frames = 0
+        self.speed = None  # netlab.SpeedTests: speed-duel datagrams share this UDP port
 
     async def start(self) -> None:
         loop = asyncio.get_running_loop()
@@ -125,8 +127,11 @@ class LiveHub:
             for addr in self._peer_addrs(to):
                 self.transport.sendto(dgram, addr)
                 self.sent_frames += 1
+                capture.udp("out", f":{self.udp_port}", f"{addr[0]}:{addr[1]}", "VOICE", len(dgram), {"seq": int.from_bytes(frame[:4], "big"), "to": "everyone" if to == "*" else "one person", "codec": "G.711 µ-law 8 kHz"}, dgram[:30], channel="walkie")
 
     def _on_udp(self, data: bytes, addr) -> None:
+        if self.speed and self.speed.on_udp(data, addr):
+            return
         if not data.startswith(VOICE_MAGIC) or len(data) < 4 + 1 + 16 + 4 + 1:
             return
         if not any(addr[0] == link.addr.rsplit(":", 1)[0] for link in self.mesh.links.values()):
@@ -144,6 +149,7 @@ class LiveHub:
         if st["last_seq"] is None or seq > st["last_seq"]:
             st["last_seq"] = seq
         st["received"] += 1
+        capture.udp("in", f":{self.udp_port}", f"{addr[0]}:{addr[1]}", "VOICE", len(data), {"seq": seq, "lost_so_far": st["lost"], "codec": "G.711 µ-law 8 kHz"}, data[:30], channel="walkie")
         st["last_at"] = int(time.time() * 1000)
         for uid in list(self.sockets):
             if uid != sender and (target is None or uid == target):

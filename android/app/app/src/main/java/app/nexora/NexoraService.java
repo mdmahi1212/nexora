@@ -86,7 +86,9 @@ public class NexoraService extends Service {
         Notification n = builder(this, CH_SERVICE)
                 .setSmallIcon(android.R.drawable.sym_action_chat)
                 .setContentTitle("NEXORA is on")
-                .setContentText("Messages and calls from nearby people and the cloud will reach you")
+                // honest: alerts are raised by the app screen, which closes if NEXORA is swiped away from recent apps
+                .setContentText("Nearby devices can reach you. Keep NEXORA in recent apps for message and call alerts")
+                .setStyle(new Notification.BigTextStyle().bigText("Nearby devices can reach you. Keep NEXORA in recent apps (don't swipe it away) to get message and call alerts."))
                 .setOngoing(true)
                 .setContentIntent(openApp(this, 1))
                 .build();

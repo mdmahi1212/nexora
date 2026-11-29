@@ -21,6 +21,9 @@ export function setTokenProvider(p: TokenProvider) {
 
 export const cloudEnabled = () => !!CLOUD_API;
 
+/** Raw token access for streaming requests that can't go through requestJson (Network Lab speed duel). */
+export const cloudAuth = { get: () => tokens.getAccess(), refresh: () => tokens.refresh() };
+
 /** Authenticated request; refreshes the access token once on 401. */
 export async function authed<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!CLOUD_API) throw new HttpError(0, "cloud_not_configured");

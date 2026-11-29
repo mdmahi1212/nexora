@@ -45,6 +45,28 @@ export interface Pairing {
   qr_svg: string;
 }
 
+// ---- Network Lab (map / X-ray / speed duel)
+export interface NetNode { id: string; name: string; users: number; hops: number; me?: boolean; address?: string; direction?: string; caps?: string[] }
+export interface NetEdge { a: string; b: string; rtt_ms: number | null; age_ms: number; direct: boolean; records_in?: number; records_out?: number }
+export interface NetFlow { id: number; from: string; to: string; kind: string; origin: string | null; at: number }
+export interface NetMap {
+  me: string; enabled: boolean; mode: string; device: string; lan_ip: string;
+  nodes: NetNode[]; edges: NetEdge[]; flows: NetFlow[]; flow_head: number;
+  udp_seen: { id: string; name: string; address: string; age_s: number; same_mesh: boolean }[];
+  people: Record<string, string[]>;
+  ports: { tcp: number; udp_discovery: number; udp_live: number | null };
+}
+export interface XrayRecord {
+  seq: number; at: number; proto: "TCP" | "UDP"; dir: "in" | "out"; local: string; remote: string; channel: string; type: string;
+  size: number; header_size: number; payload_size: number; fields: Record<string, any>; hex: string; note: string;
+}
+export interface XrayFeed {
+  records: XrayRecord[]; head: number; uptime_s: number;
+  totals: Record<"tcp" | "udp", Record<"in" | "out", { packets: number; bytes: number }>>;
+}
+export interface SpeedLane { state: "running" | "done" | "failed"; sent: number; total: number; error: string | null; result: null | { bytes: number; ms: number; mbps: number; loss_pct: number; note: string; sent_packets?: number; received_packets?: number; reordered?: number } }
+export interface SpeedRun { id: string; peer: string; peer_name: string; started_at: number; lanes: Partial<Record<"tcp" | "udp", SpeedLane>> }
+
 let base: string | null = null;
 export const gatewayBase = () => base;
 export const gatewayWsBase = () => (base ?? "").replace(/^http/, "ws");
@@ -107,6 +129,12 @@ export const gatewayApi = {
   testMesh: () => requestJson<any>(url("/diagnostics/test/mesh"), { method: "POST", timeoutMs: 6000 }),
   testFile: () => requestJson<any>(url("/diagnostics/test/file"), { method: "POST", timeoutMs: 30_000 }),
   me: () => requestJson<{ user: User }>(url("/api/local/me"), { token: localToken }),
+  // Network Lab
+  netmap: (sinceFlow: number) => requestJson<NetMap>(url(`/api/local/netmap?since_flow=${sinceFlow}`), { token: localToken, timeoutMs: 6000 }),
+  xray: (since: number) => requestJson<XrayFeed>(url(`/api/local/xray?since=${since}`), { token: localToken, timeoutMs: 4000 }),
+  speedStart: (body: { peer: string; lanes: ("tcp" | "udp")[]; tcp_bytes: number; udp_packets: number }) =>
+    requestJson<SpeedRun>(url("/api/local/speedtest"), { method: "POST", token: localToken, body: JSON.stringify(body), timeoutMs: 8000 }),
+  speedGet: (id: string) => requestJson<SpeedRun>(url(`/api/local/speedtest/${id}`), { token: localToken, timeoutMs: 4000 }),
   users: () => requestJson<{ users: User[] }>(url("/api/local/users"), { token: localToken }),
   nearby: () =>
     requestJson<{ people: { user: User; device: string; rtt_ms: number | null; since: number | null; via: "lan" | "this-gateway" }[]; me: { device: string; mode: string; linked_devices: number } }>(

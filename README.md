@@ -7,6 +7,8 @@ the browser and on the gateway, then synced to the cloud **exactly once** (dedup
 
 **Offline mesh (the core):** with no internet at all, gateways find each other over **UDP**, link up over **HMAC-authenticated TCP**, and relay messages, receipts and presence **store-and-forward, multi-hop** (A→B→C). Messages for offline devices or gateways wait in SQLite and are delivered on reconnect, exactly once and in order. See [docs/OFFLINE_MESH.md](docs/OFFLINE_MESH.md); live check: `scripts/mesh-demo.py`.
 
+**Network Lab:** a live device map (RTT per link, multi-hop, moving message hops), an X-ray packet inspector for the real TCP frames and UDP datagrams, and a speed duel (direct TCP vs UDP vs cloud). See [docs/NETWORK_LAB.md](docs/NETWORK_LAB.md).
+
 **Social platform (expansion):** profiles, follow/friends/block, posts with photos and 6 audiences, a For you / Following / Latest feed (explainable ranking), reactions, comments, shares, saved items + collections, hashtags, mentions, search, Discover, live grouped notifications, communities (roles, moderation, invites, channels), 24 h stories, events (time zones, RSVP + waitlist, .ics), marketplace, polls. Short videos need Cloudflare R2.
 
 University computer-networking project. Not production-ready. Messages are **not** end-to-end encrypted.
@@ -17,7 +19,7 @@ University computer-networking project. Not production-ready. Messages are **not
 | `cloud/` | Cloudflare Worker (Hono), Durable Object `ConversationRoom`, D1, R2 (optional) | `wrangler deploy` |
 | `gateway/` | Python 3.12+, FastAPI, asyncio TCP broker :8766, UDP discovery :8767, SQLite | a PC on the LAN |
 
-Live: frontend https://nexora-beta-dun.vercel.app · API https://nexora-cloud.nexora-cloud.workers.dev
+Live: frontend https://nexora-net.vercel.app · API https://nexora-cloud.nexora-cloud.workers.dev
 
 ## Apps & sections
 * **NEXORA app** (`release/windows/NEXORA.exe`, `release/android/NEXORA.apk`): zero setup. **Auto / Online / Offline** switch: online uses the

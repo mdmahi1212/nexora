@@ -107,6 +107,7 @@ export async function acceptCall(withVideo: boolean) {
   const st = useCall.getState();
   if (st.phase !== "ringing" || !st.peer || !pendingOffer) return;
   ring?.stop();
+  cancelNotice(`call:${st.callId}`); // the ongoing "Incoming call" notification shouldn't stay up during the call
   try {
     const local = await media(withVideo);
     pc = newPc(st.peer, st.callId, st.via);

@@ -78,11 +78,17 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onPermissionRequest(final PermissionRequest request) {
-                boolean mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
-                boolean cam = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
-                if (mic && cam) { request.grant(request.getResources()); return; }
+                // ask only for what this request needs: a voice call must not require the camera
+                List<String> missing = new ArrayList<>();
+                for (String r : request.getResources()) {
+                    String p = PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r) ? Manifest.permission.RECORD_AUDIO
+                            : PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r) ? Manifest.permission.CAMERA : null;
+                    if (p != null && checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED && !missing.contains(p)) missing.add(p);
+                }
+                if (missing.isEmpty()) { request.grant(request.getResources()); return; }
+                if (pending != null) pending.deny();
                 pending = request;
-                requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA}, 1);
+                requestPermissions(missing.toArray(new String[0]), 1);
             }
 
             @Override
@@ -138,8 +144,14 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
         super.onRequestPermissionsResult(code, perms, results);
         if (code == 1 && pending != null) {
-            boolean ok = results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED;
-            if (ok) pending.grant(pending.getResources()); else pending.deny();
+            // grant exactly the resources whose Android permission is now held
+            List<String> ok = new ArrayList<>();
+            for (String r : pending.getResources()) {
+                String p = PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r) ? Manifest.permission.RECORD_AUDIO
+                        : PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r) ? Manifest.permission.CAMERA : null;
+                if (p == null || checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED) ok.add(r);
+            }
+            if (ok.isEmpty()) pending.deny(); else pending.grant(ok.toArray(new String[0]));
             pending = null;
         }
     }

@@ -24,7 +24,7 @@ run and tested on a PC; it has **not been run on a real phone yet**.*
 
 **Only the gateway device needs this.** Everyone else just opens a browser:
 - On the same Wi-Fi (works with **no internet**): open `http://<gateway-IP>:8765`, or scan the QR the gateway prints.
-- Anywhere with internet: https://nexora-beta-dun.vercel.app
+- Anywhere with internet: https://nexora-net.vercel.app
 
 ## Windows as a shared gateway — the same `windows/NEXORA.exe`
 Set `NEXORA_MODE=gateway` and `NEXORA_REQUIRE_PAIRING=true` in the `.env` next to the exe (created on first run), then restart it.

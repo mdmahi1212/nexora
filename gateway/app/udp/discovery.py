@@ -21,6 +21,7 @@ from typing import Any
 
 from ..diagnostics import EventLog
 from ..models import now_ms
+from ..netlab import capture
 
 log = logging.getLogger("nexora.udp")
 PROTOCOL = "NEXORA_DISCOVERY"
@@ -147,8 +148,10 @@ class Discovery:
         if not self.transport:
             return
         try:
-            self.transport.sendto(json.dumps(pkt).encode(), addr)
+            raw = json.dumps(pkt).encode()
+            self.transport.sendto(raw, addr)
             self.packets_out += 1
+            capture.udp("out", f":{self.udp_port}", f"{addr[0]}:{addr[1]}", str(pkt.get("type")), len(raw), {k: pkt.get(k) for k in ("type", "gateway_id", "name", "tcp_port", "udp_port", "mesh", "version")}, raw, channel="discovery")
         except OSError as e:
             self.events.add("udp", "error", f"send {pkt['type']} to {addr[0]}:{addr[1]} failed: {e}")
 
@@ -168,6 +171,7 @@ class Discovery:
             if not isinstance(pkt, dict) or pkt.get("protocol") != PROTOCOL or pkt.get("version") != 1:
                 raise ValueError("not a NEXORA packet")
             type_ = pkt["type"]
+            capture.udp("in", f":{self.udp_port}", f"{addr[0]}:{addr[1]}", str(type_), len(data), {k: pkt.get(k) for k in ("type", "gateway_id", "name", "tcp_port", "udp_port", "mesh", "version")}, data, channel="discovery")
             gid = str(pkt["gateway_id"])
             if type_ not in TYPES:
                 raise ValueError(f"unknown type {type_}")

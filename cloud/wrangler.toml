@@ -4,7 +4,7 @@ compatibility_date = "2025-01-01"
 compatibility_flags = ["nodejs_compat"]
 
 [vars]
-ALLOWED_ORIGINS = "https://nexora-beta-dun.vercel.app,http://localhost:5173,http://127.0.0.1:5173,http://localhost:8765,http://127.0.0.1:8765"
+ALLOWED_ORIGINS = "https://nexora-net.vercel.app,https://nexora-beta-dun.vercel.app,http://localhost:5173,http://127.0.0.1:5173,http://localhost:8765,http://127.0.0.1:8765"
 FILES_CLOUD_ENABLED = "false"
 
 [[d1_databases]]

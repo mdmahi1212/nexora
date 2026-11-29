@@ -70,6 +70,11 @@ class FrameType(str, Enum):
     DEVICE_LEAVE = "DEVICE_LEAVE"
     SYNC_REQUEST = "SYNC_REQUEST"
     SYNC_RESPONSE = "SYNC_RESPONSE"
+    # Network Lab speed duel (only sent to nodes that announce the "speed" capability in HELLO)
+    SPEED_START = "SPEED_START"
+    SPEED_DATA = "SPEED_DATA"
+    SPEED_END = "SPEED_END"
+    SPEED_DONE = "SPEED_DONE"
 
 
 class FrameHeader(BaseModel):

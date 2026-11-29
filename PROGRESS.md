@@ -1,6 +1,6 @@
 # NEXORA — PROGRESS · FINAL REPORT (M1–M6)
 
-Live: frontend https://nexora-beta-dun.vercel.app · API https://nexora-cloud.nexora-cloud.workers.dev (D1 `nexora`, APAC)
+Live: frontend https://nexora-net.vercel.app · API https://nexora-cloud.nexora-cloud.workers.dev (D1 `nexora`, APAC)
 Status: university demo / prototype. **Not production-ready. Not end-to-end encrypted.**
 
 ## Definition of done
@@ -85,7 +85,7 @@ Plan: 0002 base P2 tables → 0003 social core (+FTS5, D1 media fallback) → 00
 - Local dev tip: repeated test runs exhaust the 50/h sign-up limit → `npx wrangler d1 execute nexora --local --command "DELETE FROM rate_limits"`.
 
 ## Social expansion — FINAL REPORT (Sessions C + D, M1–M6) · 2026-11-28
-Live: https://nexora-beta-dun.vercel.app · API https://nexora-cloud.nexora-cloud.workers.dev (cron `0 * * * *`). Not production-ready.
+Live: https://nexora-net.vercel.app · API https://nexora-cloud.nexora-cloud.workers.dev (cron `0 * * * *`). Not production-ready.
 
 | Item | Status | Evidence |
 |---|---|---|
@@ -223,3 +223,14 @@ Legend: ✅✅ tested on two real computers · ✅ tested same-host · ⚠️ bu
   LinkBridge only on the computer running the gateway; same-host ≠ real NAT traversal). **Not production-ready**; no external security audit.
 - **Commands:** gateway `cd gateway; .venv\Scripts\python -m app.main` · Worker `cd cloud; npx wrangler deploy` · relay `docker compose up -d relay` ·
   firewall rules + PyInstaller command in `DEPLOYMENT.md`.
+
+## Network Lab (2026-11-29) — docs/NETWORK_LAB.md
+- **Network map:** live topology (direct TCP links with measured RTT, 2+ hop nodes learned by gossip in mesh PING/PONG,
+  UDP-seen devices) + animated message/receipt/live hops (kinds only).
+- **X-ray:** packet inspector for every TCP frame and UDP datagram (decoded header, wire layout, hex), secrets/bodies
+  never recorded, loopback-only.
+- **Speed duel:** direct TCP vs direct UDP burst (loss shown) vs cloud (Worker `/api/speed/up|down`), sequential or all at once.
+- New frame types `SPEED_START/DATA/END/DONE`; HELLO now announces `caps: ["topo","speed"]` (old apps never get the new frames).
+- Tests: gateway **111** (6 new in test_netlab.py, stable 5/5), same on the Android shims; cloud 38; frontend 28 + build.
+  Live check (two nodes on one PC + local Worker): map 0.7 ms link, X-ray counts 8003 UDP out / 8002 in, TCP 16 MB 0 % loss,
+  UDP 8000/8000, cloud 2 MB up/down. Not yet run on two real devices or in a browser on a phone.

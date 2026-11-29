@@ -7,7 +7,12 @@ import logging
 from typing import Any
 
 from ..models import FrameHeader, FrameType, now_ms
+from ..netlab import capture
 from .framing import DEFAULT_MAX_FRAME, encode_frame, read_frame
+
+# frames a *device* client sends/receives (vs. gateway↔gateway mesh links) — only used to label X-ray records
+_DEVICE = {FrameType.CHAT_SEND, FrameType.CHAT_ACK, FrameType.CHAT_DELIVER, FrameType.FILE_START, FrameType.FILE_CHUNK,
+           FrameType.FILE_ACK, FrameType.FILE_COMPLETE, FrameType.FILE_CANCEL}
 
 log = logging.getLogger("nexora.tcp.client")
 
@@ -34,6 +39,7 @@ class TcpClient:
         assert self.writer, "not connected"
         header = FrameHeader(type=type_, **fields)
         data = encode_frame(header, payload, self.max_frame)
+        capture.tcp("out", self.local_addr, f"{self.host}:{self.port}", header, len(payload), channel="mesh" if header.type not in _DEVICE else "device")
         async with self._lock:
             self.writer.write(data)
             await self.writer.drain()
@@ -43,6 +49,7 @@ class TcpClient:
     async def recv(self, timeout: float | None = None) -> tuple[FrameHeader, bytes]:
         assert self.reader, "not connected"
         header, payload = await read_frame(self.reader, self.max_frame, timeout)
+        capture.tcp("in", self.local_addr, f"{self.host}:{self.port}", header, len(payload), channel="mesh" if header.type not in _DEVICE else "device")
         log.debug("TCP ← %s id=%s len=%d", header.type.value, header.message_id, header.payload_length)
         return header, payload
 

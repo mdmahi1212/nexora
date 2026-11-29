@@ -21,6 +21,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from ..netlab import capture
 from ..db import Database, hash_token
 from ..files.transfer import TransferError, TransferManager
 from ..diagnostics import EventLog
@@ -46,6 +47,8 @@ class Connection:
         self.writer = writer
         peer = writer.get_extra_info("peername")
         self.peer = f"{peer[0]}:{peer[1]}" if peer else "?"
+        sock = writer.get_extra_info("sockname")
+        self.local = f"{sock[0]}:{sock[1]}" if sock else "?"
         self.user_id: str | None = None
         self.display_name: str | None = None
         self.session_hash: str | None = None
@@ -55,6 +58,7 @@ class Connection:
     async def send(self, type_: FrameType, payload: bytes = b"", **fields: Any) -> None:
         header = FrameHeader(type=type_, **fields)
         data = encode_frame(header, payload)
+        capture.tcp("out", self.local, self.peer, header, len(payload), channel="mesh" if self.kind == "gateway" else "device")
         async with self._lock:
             self.writer.write(data)
             await self.writer.drain()  # backpressure
@@ -182,6 +186,7 @@ class TcpBroker:
                     self.events.add("tcp", "timeout", f"#{conn.id} idle timeout", conn=conn.id)
                     break
                 self.frames_in += 1
+                capture.tcp("in", conn.local, conn.peer, header, len(payload), channel="mesh" if conn.kind == "gateway" or header.type == FrameType.HELLO and header.metadata.get("role") == "gateway" else "device")
                 log.debug("TCP ← %s id=%s len=%d conn=%d", header.type.value, header.message_id, header.payload_length, conn.id)
                 await self._dispatch(conn, header, payload)
         except (ConnectionResetError, BrokenPipeError, OSError) as e:
