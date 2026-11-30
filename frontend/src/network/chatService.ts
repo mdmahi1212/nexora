@@ -327,7 +327,7 @@ function onIncoming(cid: string, m: Message, route: "LOCAL" | "CLOUD") {
     // background / other chat: system notification (Android app: shown outside the app via the background service)
     const conv = chat().conversations[cid];
     const who = conv?.members.find((x) => x.id === m.sender_id)?.display_name ?? "New message";
-    const body = m.content.startsWith("🔒e2e1:") ? "🔒 Encrypted message" : m.content_type === "STICKER" ? `${m.content} Sticker` : m.content_type === "FILE" ? "📎 File" : m.content.slice(0, 140);
+    const body = m.content.startsWith("🔒e2e1:") ? "Message unavailable" : m.content_type === "STICKER" ? `${m.content} Sticker` : m.content_type === "FILE" ? "📎 File" : m.content.slice(0, 140);
     void import("@/lib/native").then((n) => n.notifyUser("message", conv?.kind === "GROUP" ? `${who} · ${conv.title ?? "Group"}` : who, body, `msg:${cid}`));
   }
 }
@@ -448,13 +448,6 @@ export async function sendText(cid: string, text: string, extra: Partial<Out> = 
   const conv = chat().conversations[cid];
   const me = myId();
   if (!conv || !me) return;
-  // end-to-end encryption for direct chats (text only); falls back to plaintext if the partner has no key yet
-  if (conv.kind === "DIRECT" && (extra.content_type ?? "TEXT") === "TEXT") {
-    const other = conv.members.find((m) => (typeof m === "string" ? m : m.id) !== me);
-    const oid = typeof other === "string" ? other : other?.id;
-    const enc = oid ? await import("@/lib/e2e").then((m) => m.encryptFor(oid, text)).catch(() => null) : null;
-    if (enc) text = enc;
-  }
   const out: Out = { id: uuidv4(), conversation_id: cid, content: text, content_type: "TEXT", client_timestamp: Date.now(), ...extra };
   const optimistic: Message = {
     ...out,

@@ -5,7 +5,6 @@ import { CallOverlay, installCallHandlers } from "./calls";
 import { GameOverlay, installGameHandlers } from "./games";
 import { installWalkieReceiver } from "./walkie";
 import { DirectFilesPanel, installDirectFileHandlers } from "./directFiles";
-import { initE2E } from "@/lib/e2e";
 import { notifyUser } from "@/lib/native";
 import { PermissionsPrompt } from "@/features/settings/PermissionsCard";
 
@@ -13,7 +12,6 @@ import { PermissionsPrompt } from "@/features/settings/PermissionsCard";
 export function LiveCenter() {
   useEffect(() => {
     startLive();
-    void initE2E().catch(() => undefined);
     const offs = [
       installCallHandlers(),
       installGameHandlers(),

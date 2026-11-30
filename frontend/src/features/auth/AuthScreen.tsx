@@ -115,7 +115,7 @@ export function AuthScreen() {
               </Button>
             </div>
             <p className="mt-3 flex items-center gap-1.5 text-xs text-muted">
-              <ShieldCheck className="h-3.5 w-3.5" /> Passwords are hashed with PBKDF2-SHA256. Messages are not end-to-end encrypted.
+              <ShieldCheck className="h-3.5 w-3.5" /> Passwords are hashed with PBKDF2-SHA256. Cloud messages are encrypted in transit.
             </p>
           </form>
         )}

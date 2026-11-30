@@ -100,11 +100,11 @@ export async function decryptFrom(uid: string, content: string): Promise<string>
   try {
     const [iv, ct] = content.slice(E2E_PREFIX.length).split(":");
     const k = await sharedKey(uid);
-    if (!k) return "🔒 Encrypted message (waiting for the key)";
+    if (!k) return "Message unavailable on this device";
     const pt = new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(iv) }, k, unb64(ct)));
     plainCache.set(content, pt);
     return pt;
   } catch {
-    return "🔒 Encrypted on another device";
+    return "Message unavailable on this device";
   }
 }
