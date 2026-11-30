@@ -5,9 +5,9 @@ $ErrorActionPreference = "Stop"
 Push-Location "$PSScriptRoot\..\frontend"
 try {
   $env:VITE_API_BASE_URL = $Api
-  $env:VITE_GATEWAY_URL = ""   # served by the gateway itself → same origin
-  npm run build
-  Write-Host "Built frontend\dist against $Api. Restart the gateway to serve it." -ForegroundColor Green
+  $env:VITE_GATEWAY_URL = "http://localhost:8765"   # LAN gateway for local discovery (People Near Me, walkie-talkie)
+  npm.cmd run build
+  Write-Host "Built frontend\dist against $Api with LAN gateway ws://localhost:8765. Restart the gateway to serve it." -ForegroundColor Green
 } finally {
   Remove-Item Env:VITE_API_BASE_URL, Env:VITE_GATEWAY_URL -ErrorAction SilentlyContinue
   Pop-Location
