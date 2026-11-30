@@ -1,1 +1,0 @@
-var e=`Nexora`,t=`https://nexora-cloud.nexora-cloud.workers.dev`.replace(/\/$/,``),n=t.replace(/^http/,`ws`),r=``.replace(/\/$/,``);export{r as i,t as n,n as r,e as t};

@@ -14,6 +14,6 @@ cp -r gateway/build/frontend_dist android/app/app/src/main/assets/web
 rm -rf android/app/app/src/main/assets/web/downloads  # installers are for the website only
 T="$USERPROFILE/nexora-tools"
 export JAVA_HOME="$(cygpath -w "$T/jdk/$(ls "$T/jdk" | head -1)")" ANDROID_HOME="$(cygpath -w "$T/android-sdk")"
-(cd android/app && "$T/gradle-8.7/bin/gradle.bat" --no-daemon -q assembleDebug)
-cp android/app/app/build/outputs/apk/debug/app-debug.apk release/android/NEXORA.apk
+(cd android/app && "$T/gradle-8.7/bin/gradle.bat" --no-daemon -q assembleRelease)
+cp android/app/app/build/outputs/apk/release/app-release.apk release/android/NEXORA.apk
 echo "built release/android/NEXORA.apk"

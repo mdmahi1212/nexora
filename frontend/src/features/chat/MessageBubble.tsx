@@ -89,7 +89,7 @@ export function MessageBubble({
                 <a href={`/marketplace/${(m.metadata as any).listing.id}`} className="mb-1 block rounded-lg bg-black/20 px-2 py-1 text-xs">🛍️ {(m.metadata as any).listing.title} · {(m.metadata as any).listing.availability}</a>
               )}
               {!!(m.metadata as any)?.story_reply && <div className="mb-1 rounded-lg bg-black/20 px-2 py-1 text-xs">↩ Replied to a story{(m.metadata as any).story_reply.preview ? `: “${(m.metadata as any).story_reply.preview}”` : ""}</div>}
-              <div className="whitespace-pre-wrap break-words text-[15px] leading-snug">{m.content}</div>
+              <div className="whitespace-pre-wrap break-words text-[15px] leading-snug">{text}</div>
             </>
           )}
           <div className={cx("mt-1 flex items-center justify-end gap-1 text-[11px]", mine ? "text-white/70" : "text-muted")}>
