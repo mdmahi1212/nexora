@@ -987,6 +987,10 @@ Notable bugs found by testing and fixed: a session-token leak in Uvicorn WebSock
 | `0afae01` | Android: LinkBridge `/proc/net/dev` fallback, **foreground service** (multicast + wake lock), notifications, full-screen call intent, permission flow |
 | `61aa3ba` | **Network Lab** (map, X-ray, speed duel), `SPEED_*` frames + capabilities; fixed `/api/live/send` 500, Android shim `APIRouter`, hotspot-host interfaces via Java; new domain in CORS; gateway tests → 111 |
 | `1c03f22` | **New Nexora brand + dark theme** (Light / Dark / System, no flash on load) |
+| `84621c0` | fix(chat): decrypted E2E message text; release-signed and rebuilt apps |
+| `13b156c` | Rebuilt apps against the cloud API — this dropped the LAN gateway config (`DEV_GATEWAY` empty) and broke **People Near Me** discovery |
+| `8a2b98c` | Chat messages sent in plaintext; auth notice and legacy placeholders updated |
+| `518ab79` | **Fixed People Near Me**: restored the LAN gateway default (`http://localhost:8765`) so discovery, walkie-talkie and per-person actions (Chat/Call/Video/Wave) render again; rebuilt website assets, Windows exe, APK and Termux kit with fresh download links |
 
 ### Nov 30: documentation
 * This README: a full project report consolidating architecture, protocols, status and roadmap.
